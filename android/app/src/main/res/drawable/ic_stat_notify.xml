@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon status bar notifikasi (PLACEHOLDER). Wajib monokrom: putih di atas transparan.
+     Android mewarnai ikon ini dengan iconColor dari capacitor.config.ts.
+     Bentuk: catatan/kertas dengan tanda Rp sederhana. Ganti dengan ikon final saat branding. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Kertas berbentuk outline (evenOdd: bagian dalam transparan) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M6,2h12a2,2 0,0 1,2 2v16a2,2 0,0 1,-2 2H6a2,2 0,0 1,-2 -2V4a2,2 0,0 1,2 -2zM6,4v16h12V4z" />
+    <!-- Garis-garis catatan -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8,7h8v2H8zM8,11h8v2H8zM8,15h5v2H8z" />
+</vector>

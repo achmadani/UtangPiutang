@@ -1,0 +1,145 @@
+rules_version = '2';
+
+// Kontrak: docs/architecture.md. Batas nilai HARUS sama dengan src/utils/limits.ts.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helper umum ----------
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isText(v, maxLen) {
+      return v is string && v.size() <= maxLen;
+    }
+
+    // 'YYYY-MM-DD' (validasi kalender penuh dilakukan di klien).
+    function isDateStr(v) {
+      return v is string
+        && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    // Integer Rupiah 1 .. 1_000_000_000_000.
+    function isAmount(v) {
+      return v is int && v > 0 && v <= 1000000000000;
+    }
+
+    function hasExactKeys(d, keys) {
+      return d.keys().hasOnly(keys) && d.keys().hasAll(keys);
+    }
+
+    // createdAt & updatedAt = serverTimestamp() saat create.
+    function validCreateTimestamps(d) {
+      return d.createdAt == request.time && d.updatedAt == request.time;
+    }
+
+    // createdAt tidak boleh berubah, updatedAt = serverTimestamp() saat update.
+    function validUpdateTimestamps() {
+      return request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /users/{uid} {
+      // Dokumen users/{uid} sendiri tidak dipakai.
+      allow read, write: if false;
+
+      // ---------- Kontak ----------
+      match /contacts/{contactId} {
+        function validContact(d) {
+          return hasExactKeys(d, ['name', 'phone', 'note', 'createdAt', 'updatedAt'])
+            && d.name is string
+            && d.name.trim().size() >= 1
+            && d.name.size() <= 100
+            && isText(d.phone, 30)
+            && d.phone.matches('^[0-9+() -]*$')
+            && isText(d.note, 500)
+            && d.createdAt is timestamp
+            && d.updatedAt is timestamp;
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && validContact(request.resource.data)
+          && validCreateTimestamps(request.resource.data);
+        allow update: if isOwner(uid)
+          && validContact(request.resource.data)
+          && validUpdateTimestamps();
+        // Larangan hapus jika masih ada transaksi ditegakkan di klien.
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- Transaksi ----------
+      match /transactions/{txId} {
+        function contactExists(contactId) {
+          return exists(/databases/$(database)/documents/users/$(uid)/contacts/$(contactId));
+        }
+
+        function validTransaction(d) {
+          return hasExactKeys(d, [
+              'contactId', 'type', 'amount', 'paidAmount', 'date', 'dueDate',
+              'note', 'status', 'createdAt', 'updatedAt'
+            ])
+            && d.contactId is string
+            && d.contactId.size() >= 1
+            && d.contactId.size() <= 128
+            && d.type in ['utang', 'piutang']
+            && isAmount(d.amount)
+            && d.paidAmount is int
+            && d.paidAmount >= 0
+            && isDateStr(d.date)
+            && (d.dueDate == null || (isDateStr(d.dueDate) && d.dueDate >= d.date))
+            && isText(d.note, 500)
+            && d.status in ['belum_lunas', 'lunas_sebagian', 'lunas']
+            && d.createdAt is timestamp
+            && d.updatedAt is timestamp;
+        }
+
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && validTransaction(request.resource.data)
+          && validCreateTimestamps(request.resource.data)
+          && request.resource.data.paidAmount == 0
+          && request.resource.data.status == 'belum_lunas'
+          && contactExists(request.resource.data.contactId);
+        allow update: if isOwner(uid)
+          && validTransaction(request.resource.data)
+          && validUpdateTimestamps()
+          && (request.resource.data.contactId == resource.data.contactId
+              || contactExists(request.resource.data.contactId));
+        allow delete: if isOwner(uid);
+
+        // ---------- Pembayaran ----------
+        match /payments/{paymentId} {
+          function txPath() {
+            return /databases/$(database)/documents/users/$(uid)/transactions/$(txId);
+          }
+
+          function validPayment(d) {
+            return hasExactKeys(d, ['amount', 'date', 'note', 'createdAt'])
+              && isAmount(d.amount)
+              && isDateStr(d.date)
+              && isText(d.note, 500)
+              && d.createdAt == request.time;
+          }
+
+          allow read: if isOwner(uid);
+          // Harus satu batch dengan update transaksi: paidAmount bertambah tepat sebesar amount.
+          allow create: if isOwner(uid)
+            && validPayment(request.resource.data)
+            && exists(txPath())
+            && getAfter(txPath()).data.paidAmount
+                 == get(txPath()).data.paidAmount + request.resource.data.amount;
+          // Pembayaran immutable; koreksi = hapus + tambah.
+          allow update: if false;
+          // Tanpa get()/getAfter() agar batch hapus massal tidak melewati batas 20 akses dokumen.
+          allow delete: if isOwner(uid);
+        }
+      }
+    }
+
+    // Default: tolak semua path lain.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

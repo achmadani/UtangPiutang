@@ -37,3 +37,10 @@ android/key.properties
 *.p8
 *.mobileprovision
 android/app/release/
+
+# Capacitor SPM symlink (path absolut mesin lokal; dibuat ulang oleh `npx cap sync ios`)
+ios/App/CapApp-SPM/symlinks/
+
+# Firebase CLI: project dipilih via --project <id>, tidak di-commit
+.firebaserc
+.firebase/

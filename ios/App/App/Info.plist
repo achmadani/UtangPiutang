@@ -20,6 +20,22 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<!-- Google Sign-In (iOS): URL scheme = REVERSED_CLIENT_ID dari GoogleService-Info.plist
+	     (bentuk com.googleusercontent.apps.XXXXXXXX-xxxxxxxx). Ganti nilai placeholder di bawah
+	     setelah plist diunduh. Lihat docs/firebase-setup.md langkah iOS. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>google-sign-in</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.509180799618-9s74dq2m55lv2q9dj8crupeqf8jj4c4h</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>

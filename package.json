@@ -12,9 +12,13 @@
     "cap:sync": "npm run build && cap sync"
   },
   "dependencies": {
+    "@capacitor-firebase/authentication": "^8.6.0",
     "@capacitor/android": "^8.6.3",
     "@capacitor/core": "^8.6.3",
     "@capacitor/ios": "^8.6.3",
+    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/preferences": "^8.0.1",
+    "firebase": "^12.19.0",
     "pinia": "^4.1.0",
     "vue": "^3.5.46",
     "vue-router": "^5.5.3"
