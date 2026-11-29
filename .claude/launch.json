@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": ["-c", "source ~/.nvm/nvm.sh && nvm use 22 >/dev/null && npx vite --port 5173 --strictPort"],
+      "port": 5173
+    }
+  ]
+}

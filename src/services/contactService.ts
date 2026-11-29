@@ -8,7 +8,12 @@ import type {
   Unsubscribe,
   WriteHandle,
 } from '../types'
+import { collection, onSnapshot, orderBy, query } from 'firebase/firestore'
 import { notImplemented } from '../utils/notImplemented'
+import { toAppError } from '../utils/errors'
+import { getDb } from './firebase'
+import { paths } from './paths'
+import { mapList, str, toDate } from './snapshotMapping'
 
 /**
  * Semua fungsi menerima `uid` eksplisit dan memakai paths.* (src/services/paths.ts).
@@ -29,7 +34,26 @@ export interface ContactService {
 }
 
 export const contactService: ContactService = {
-  listen: (uid, onNext, onError) => notImplemented('contactService.listen', uid, onNext, onError),
+  listen(uid, onNext, onError) {
+    const q = query(collection(getDb(), paths.contacts(uid)), orderBy('name', 'asc'))
+    return onSnapshot(
+      q,
+      { includeMetadataChanges: true },
+      (snap) =>
+        onNext(
+          mapList<Contact>(snap, (id, data, pending) => ({
+            id,
+            name: str(data.name),
+            phone: str(data.phone),
+            note: str(data.note),
+            createdAt: toDate(data.createdAt),
+            updatedAt: toDate(data.updatedAt),
+            pending,
+          })),
+        ),
+      (error) => onError(toAppError(error)),
+    )
+  },
   create: (uid, input) => notImplemented('contactService.create', uid, input),
   update: (uid, contactId, input) => notImplemented('contactService.update', uid, contactId, input),
   remove: (uid, contactId, all) => notImplemented('contactService.remove', uid, contactId, all),

@@ -7,7 +7,13 @@ import type {
   Unsubscribe,
   WriteHandle,
 } from '../types'
+import { collection, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { deriveStatus } from '../utils/calc'
+import { toAppError } from '../utils/errors'
 import { notImplemented } from '../utils/notImplemented'
+import { getDb } from './firebase'
+import { paths } from './paths'
+import { int, mapList, str, toDate } from './snapshotMapping'
 
 export interface TransactionService {
   /**
@@ -42,9 +48,42 @@ export interface TransactionService {
 }
 
 export const transactionService: TransactionService = {
-  listen: (uid, onNext, onError) => notImplemented('transactionService.listen', uid, onNext, onError),
+  listen(uid, onNext, onError) {
+    const q = query(collection(getDb(), paths.transactions(uid)), orderBy('date', 'desc'))
+    return onSnapshot(
+      q,
+      { includeMetadataChanges: true },
+      (snap) =>
+        onNext(
+          mapList<Transaction>(snap, (id, data, pending) => ({
+            id,
+            contactId: str(data.contactId),
+            type: data.type === 'piutang' ? 'piutang' : 'utang',
+            amount: int(data.amount),
+            paidAmount: int(data.paidAmount),
+            date: str(data.date),
+            dueDate: typeof data.dueDate === 'string' ? data.dueDate : null,
+            note: str(data.note),
+            status:
+              data.status === 'lunas' || data.status === 'lunas_sebagian' ? data.status : 'belum_lunas',
+            createdAt: toDate(data.createdAt),
+            updatedAt: toDate(data.updatedAt),
+            pending,
+          })),
+        ),
+      (error) => onError(toAppError(error)),
+    )
+  },
   create: (uid, input) => notImplemented('transactionService.create', uid, input),
   update: (uid, current, input) => notImplemented('transactionService.update', uid, current, input),
   remove: (uid, tx) => notImplemented('transactionService.remove', uid, tx),
-  repairStatus: (uid, tx) => notImplemented('transactionService.repairStatus', uid, tx),
+  repairStatus(uid, tx) {
+    const status = deriveStatus(tx.amount, tx.paidAmount)
+    if (tx.pending || tx.status === status) return null
+    const committed = updateDoc(doc(getDb(), paths.transaction(uid, tx.id)), {
+      status,
+      updatedAt: serverTimestamp(),
+    })
+    return { id: tx.id, committed }
+  },
 }

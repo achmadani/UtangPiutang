@@ -160,11 +160,17 @@ export function missingFirebaseConfig(): string[]
 ### 5.4 Web (dev)
 - `signInWithPopup(auth, new GoogleAuthProvider())`. Apple tidak disediakan di web (provider tidak tersedia → tombol disembunyikan).
 
-### 5.5 Logout (`accountService.logout`)
+### 5.5 Logout (`accountService.logout({ force, beforeSignOut? })`)
 1. Jika `!force` dan `syncService.waitForPendingWrites(3000)` = false → `AppError('sync/pending-writes')` → UI konfirmasi "Ada perubahan belum tersinkron dan akan hilang. Tetap keluar?" → panggil ulang `force: true`.
-2. Stop semua listener + reset store, `notificationService.cancelAll()`, `settingsService.clear()`.
-3. `authService.signOut()` (JS `signOut` + `FirebaseAuthentication.signOut()`).
-4. `syncService.clearLocalCache()` → `window.location.replace('#/login')` + `location.reload()`.
+2. `beforeSignOut?.()` — dipanggil **setelah** cek pending, **sebelum** langkah lain. Pemanggil mengisi `() => { contactsStore.reset(); transactionsStore.reset() }` (service tidak boleh mengimpor store). Wajib: listener harus mati sebelum `signOut`, kalau tidak listener menerima `permission-denied` dan memicu `expireSession` ganda.
+3. `notificationService.cancelAll()`, `settingsService.clear()` (best-effort: gagal → `console.warn`, lanjut).
+4. `authService.signOut()` (JS `signOut` + `FirebaseAuthentication.signOut()`).
+5. `syncService.clearLocalCache()` (best-effort) → `window.location.replace('#/login')` + `location.reload()`.
+
+Pemanggil (lapisan composable, bukan service):
+- `composables/useLogout.ts` — tombol "Keluar" (SettingsView): konfirmasi "Keluar dari akun?" → `logout({ force: false, beforeSignOut })`; jika `sync/pending-writes` → konfirmasi kedua → `force: true`. Batal di salah satu konfirmasi → tidak ada yang berubah. Error lain → toast.
+- `composables/useSessionExpiry.ts` — `expireSession()` dipanggil store saat listener `permission-denied` (§7). Menulis `sessionStorage['logout-notice'] = 'Sesi berakhir, silakan masuk lagi.'` lalu `logout({ force: true, beforeSignOut })`. `LoginView` membaca + menghapus key `logout-notice` saat mount dan menampilkannya.
+- Flag modul `sessionEnding` (diekspor dari `useSessionExpiry.ts`): di-set `true` oleh `useLogout` (setelah konfirmasi) dan `expireSession`. Selama `true`, `expireSession()` langsung return (tidak ada logout ganda, tidak ada pesan "Sesi berakhir" pada logout biasa). Di-reset `false` hanya jika logout gagal (sukses → reload).
 
 ### 5.6 Hapus akun (`accountService.deleteAccount`) — syarat App Store 5.1.1(v)
 Keputusan: **sepenuhnya di klien** (tanpa Cloud Functions/Blaze), wajib online, dengan re-login di awal agar `requires-recent-login` tidak terjadi.
@@ -195,7 +201,7 @@ Catatan teknis (terverifikasi dari source plugin & Firebase iOS SDK):
 | `paths.ts` | Path Firestore + validasi segmen. **Sudah final.** | 2 |
 | `firebase.ts` | Init app/auth/db (belum ada; dibuat Fase 3). | 3 |
 | `authService` | Login Google/Apple, `ready`, `onAuthChange`, signOut, reauth, revoke Apple, delete user. | 3 |
-| `syncService` | Online status, `waitForPendingWrites`, `clearLocalCache`. | 4 |
+| `syncService` | Online status (`navigator.onLine` + event `online`/`offline`, lihat §7), `waitForPendingWrites`, `clearLocalCache`. | 4 |
 | `contactService` | `listen` (Fase 4) ; `create/update/remove` (Fase 5-A). | 4 / 5 |
 | `transactionService` | `listen`, `repairStatus` (Fase 4) ; `create/update/remove` (Fase 5-B). | 4 / 5 |
 | `paymentService` | `listen/add/remove` (batch + increment). | 5-B |
@@ -205,7 +211,7 @@ Catatan teknis (terverifikasi dari source plugin & Firebase iOS SDK):
 | `accountService` | Orkestrasi logout & hapus akun. | 5-D |
 
 Paket terpasang Fase 3: `firebase@^12` (peer `@capacitor-firebase/authentication@8` = `firebase ^12.6.0`; **jangan naik ke firebase 13** sebelum plugin mendukung), `@capacitor-firebase/authentication@^8.6`, `@capacitor/local-notifications@^8.3` (butuh ≥8.3 untuk `isExactNotification`), `@capacitor/preferences@^8`.
-Dipasang oleh fase yang memakainya (major 8): `@capacitor/network` (Fase 4, syncService), `@capacitor/app` (Fase 4/5-D, resume), `@capacitor/filesystem` + `@capacitor/share` (5-D, export). Setelah install: `npx cap sync`.
+Dipasang oleh fase yang memakainya (major 8): `@capacitor/app` (Fase 4/5-D, resume), `@capacitor/filesystem` + `@capacitor/share` (5-D, export). Setelah install: `npx cap sync`.
 
 ---
 
@@ -218,8 +224,9 @@ Dipasang oleh fase yang memakainya (major 8): `@capacitor/network` (Fase 4, sync
   - `status` jadi `ready` pada snapshot pertama (meski `fromCache`).
   - Item ber-`pending: true` diberi indikator kecil "belum tersinkron" (ikon jam).
   - Banner global (`syncStore`): offline → "Mode offline — perubahan akan disinkron saat online"; online + ada pending → "Menyinkronkan…".
+- Status online: `syncService.watchOnline/isOnline` memakai `navigator.onLine` + event `window` `online`/`offline` (cukup andal di WebView Android & WKWebView). `@capacitor/network` **tidak** dipakai. Keterbatasan: `navigator.onLine` hanya mengecek ada koneksi jaringan, bukan internet (Wi-Fi tanpa internet / captive portal → `true`). Konsekuensi diterima: banner bisa tidak muncul, tulis tetap aman (antre di cache); operasi wajib-online (hapus akun, hapus transaksi online) tetap aman karena `getDocsFromServer` gagal dengan `unavailable` → `AppError('offline')`, sebelum ada yang dihapus.
 - Error listener (listener mati setelah error):
-  - `permission-denied` → kemungkinan sesi tidak valid → `accountService.logout({ force: true })` dengan pesan "Sesi berakhir, silakan masuk lagi".
+  - `permission-denied` → kemungkinan sesi tidak valid → store memanggil `expireSession()` (§5.5) → `accountService.logout({ force: true, beforeSignOut })` dengan pesan "Sesi berakhir, silakan masuk lagi". Diabaikan jika `sessionEnding` sudah `true`.
   - lainnya → `status='error'`, tampilkan tombol "Coba lagi" (subscribe ulang). `unavailable` tidak muncul di listener (SDK otomatis retry).
 - Tulis: service memanggil `setDoc/updateDoc/batch.commit()` **tanpa await di UI**; kembalikan `WriteHandle`. View langsung navigasi/tutup form + toast "Tersimpan". `committed.catch(err => syncStore.reportWriteError(toAppError(err)))` → toast "Perubahan ditolak server: {pesan}" (cache lokal otomatis di-rollback SDK).
 - Baca sekali (`getDocs`): default (server jika online, fallback cache). Pakai `getDocsFromServer` hanya untuk hapus akun & hapus transaksi online.
@@ -322,7 +329,11 @@ Signature & spesifikasi ada di file masing-masing. Hapus `notImplemented.ts` set
 - Stores: `auth`, `sync`, `contacts` (items, `byId` Map, status), `transactions` (items, status, repair), `settings` (state + `load/save` memanggil settingsService — boleh stub `DEFAULT_SETTINGS` sampai Fase 5-D).
 - `router/index.ts` (guard) + `meta.d.ts` + **semua** file `router/routes/{dashboard,transactionList,transactions,contacts,settings}.ts` berisi route dengan view placeholder.
 - `App.vue` layout: header, banner sinkron, bottom nav (Beranda, Transaksi, Kontak, Pengaturan), toast host; memanggil `useSessionData()` dan `useReminderSync()` (file composable dibuat sebagai no-op, diisi Modul D).
-- Komponen bersama: `components/ui/*` (AppButton, AppInput, AmountInput, DateInput, SelectInput, ConfirmDialog, EmptyState, Toast), `components/shared/{TransactionListItem,StatusBadge,TypeBadge,MoneyText,PendingDot}.vue`, `composables/{useToast,useConfirm}.ts`.
+- Komponen bersama: `components/ui/*` (AppButton, AppInput, AmountInput, DateInput, SelectInput, ConfirmDialog, EmptyState, Toast), `components/shared/{TransactionListItem,StatusBadge,TypeBadge,MoneyText,PendingDot}.vue`, `composables/{useToast,useConfirm,useLogout,useSessionExpiry}.ts`.
+- Tambahan bersama (wajib ada sebelum Fase 5 agar modul A–C tidak membuat versi sendiri):
+  - `components/shared/ListState.vue` — props `status: ListStatus`, `error: AppError|null`, `notFound?: boolean`; emits `retry`. Menampilkan: `loading` → indikator memuat; `error` → pesan + tombol "Coba lagi" (emit `retry` → `store.retry()`); `notFound` → EmptyState "Data tidak ditemukan" + tombol kembali (§2.6); `ready` → slot default. Semua view list/detail A–C memakainya.
+  - `components/ui/FabButton.vue` — tombol tambah melayang (props `label` untuk aria-label; emits `click`), posisi di atas BottomNav + safe-area.
+  - Header actions: `AppHeader.vue` menyediakan `<div id="header-actions">` di sisi kanan; view menaruh aksi (Ubah/Hapus) lewat `<Teleport to="#header-actions">`. Judul default dari `route.meta.title`; judul dinamis (mis. nama kontak) lewat `useHeaderTitle(() => string)` (`src/composables/useHeaderTitle.ts`), kembali ke `meta.title` saat view dilepas. App.vue/AppHeader tidak diubah selama Fase 5.
 
 **Fase 5 — paralel (tidak ada file bersama; jangan sentuh file Fase 4 — butuh perubahan → catat untuk integrator):**
 
@@ -383,5 +394,5 @@ Google Play / App Store:
 Status: butir 1–7 **disetujui user** (Fase 3).
 
 ## 15. Perubahan setelah Fase 3 (disetujui user)
-- **Sign in with Apple dinonaktifkan sementara** (Apple Developer Program berbayar belum ada). `providers: ['google.com']` di `capacitor.config.ts`, entitlement `applesignin` dikomentari di `ios/App/App/App.entitlements`. Kode Apple di service tetap mengikuti kontrak tetapi tombol Apple disembunyikan lewat flag `APPLE_SIGN_IN_ENABLED = false` (di `src/utils/limits.ts` atau config setara). Aktifkan kembali sebelum rilis App Store (Guideline 4.8).
+- **Sign in with Apple dinonaktifkan sementara** (Apple Developer Program berbayar belum ada). `providers: ['google.com']` di `capacitor.config.ts`, entitlement `applesignin` dikomentari di `ios/App/App/App.entitlements`. Kode Apple di service tetap mengikuti kontrak tetapi tombol Apple disembunyikan lewat flag `APPLE_SIGN_IN_ENABLED = false` di **`src/config/features.ts`** (satu-satunya tempat flag fitur). Flag diterapkan di `authService.availableProviders()` (Apple hanya muncul jika `platform()==='ios' && APPLE_SIGN_IN_ENABLED`), sehingga UI cukup membaca `availableProviders()`. Pengecualian layering: `src/config/` boleh diimpor dari lapisan mana pun (konstanta murni, tanpa runtime). Aktifkan kembali sebelum rilis App Store (Guideline 4.8).
 - Project Firebase memakai project existing; OAuth consent screen existing.

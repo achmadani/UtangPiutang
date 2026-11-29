@@ -1,5 +1,4 @@
 import type { AppSettings } from '../types'
-import { notImplemented } from './notImplemented'
 
 export const SETTINGS_KEY = 'settings.v1'
 
@@ -10,10 +9,23 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = {
   dueSoonDays: 7,
 }
 
+function intInRange(v: unknown, min: number, max: number, fallback: number): number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : fallback
+}
+
 /**
  * Terima nilai mentah (hasil JSON.parse, bisa rusak/null) -> AppSettings valid.
  * Field tidak valid diganti default; reminderHour integer 0..23; dueSoonDays integer 1..30.
  */
 export function normalizeSettings(raw: unknown): AppSettings {
-  return notImplemented('normalizeSettings', raw)
+  const r = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
+  return {
+    version: 1,
+    notificationsEnabled:
+      typeof r.notificationsEnabled === 'boolean'
+        ? r.notificationsEnabled
+        : DEFAULT_SETTINGS.notificationsEnabled,
+    reminderHour: intInRange(r.reminderHour, 0, 23, DEFAULT_SETTINGS.reminderHour),
+    dueSoonDays: intInRange(r.dueSoonDays, 1, 30, DEFAULT_SETTINGS.dueSoonDays),
+  }
 }

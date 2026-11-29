@@ -1,8 +1,13 @@
-import { notImplemented } from './notImplemented'
+import { MAX_AMOUNT } from './limits'
 
 /** true jika integer aman, > 0, dan <= MAX_AMOUNT. Tolak NaN, Infinity, pecahan, 0, negatif. */
 export function isValidAmount(value: unknown): value is number {
-  return notImplemented('isValidAmount', value)
+  return (
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value <= MAX_AMOUNT
+  )
 }
 
 /**
@@ -11,5 +16,8 @@ export function isValidAmount(value: unknown): value is number {
  * '-500' -> null, 'abc' -> null. Hasil > MAX_AMOUNT -> null.
  */
 export function parseAmountInput(input: string): number | null {
-  return notImplemented('parseAmountInput', input)
+  const cleaned = input.replace(/rp/gi, '').replace(/[\s.]/g, '')
+  if (!/^\d+$/.test(cleaned)) return null
+  const n = Number(cleaned)
+  return isValidAmount(n) ? n : null
 }
