@@ -8,6 +8,7 @@ import {
   deriveStatus,
   dueItems,
   isActive,
+  overpaid,
   remaining,
   sumPayments,
 } from './calc'
@@ -199,5 +200,14 @@ describe('dueItems', () => {
   })
   it('lewat jatuh tempo jauh tetap masuk', () => {
     expect(dueItems([tx({ dueDate: '2020-01-01' })], today, 7)).toHaveLength(1)
+  })
+})
+
+describe('overpaid', () => {
+  it('kelebihan bayar tidak pernah negatif', () => {
+    expect(overpaid(100, 150)).toBe(50)
+    expect(overpaid(100, 100)).toBe(0)
+    expect(overpaid(100, 40)).toBe(0)
+    expect(remaining(100, 150)).toBe(0)
   })
 })

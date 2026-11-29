@@ -81,7 +81,7 @@ Guard (`router.beforeEach`, di `router/index.ts`):
 | D3 | Field tambahan **`paidAmount`** (int ≥ 0) di transaksi, di-update dengan `increment()` dalam `writeBatch` bersama dokumen payment. | Dashboard, saldo kontak, filter status, CSV, notifikasi cukup membaca koleksi `transactions` (tanpa N query subkoleksi). `increment` konvergen walau dua perangkat offline menambah pembayaran bersamaan (set absolut akan kehilangan salah satu). `writeBatch` atomik & jalan offline; `runTransaction` **dilarang** (gagal offline). Rules memverifikasi `paidAmount` naik tepat sebesar `amount` payment baru (create). |
 | D4 | `status` **disimpan** (dihitung klien saat tulis) tetapi **UI selalu memakai `deriveStatus(amount, paidAmount)`**. | Disimpan agar data di Firestore/Console tetap lengkap & bisa dipakai query kelak. Bisa tertinggal saat konflik multi-device (status dihitung dari view lokal, `paidAmount` hasil increment server) → rules TIDAK menegakkan konsistensi status (agar tulis offline tidak ditolak & hilang), dan `transactionsStore` memanggil `transactionService.repairStatus` untuk snapshot server (`fromCache=false`, `!pending`) yang tidak konsisten. |
 | D5 | **Hapus kontak dilarang** jika masih punya transaksi (lunas pun). UI menampilkan pesan "Hapus atau pindahkan transaksinya dulu". | Mencegah batch besar offline & hilang data tak sengaja. Cascade bisa ditambah nanti. (Menunggu persetujuan user, lihat §14.) |
-| D6 | Hapus transaksi = cascade hapus semua payment-nya. Offline hanya diizinkan jika cache payment lengkap (`sumPayments(cache) === paidAmount`), selain itu error "Butuh koneksi internet untuk menghapus transaksi ini". | Payment subkoleksi mungkin belum pernah di-cache di perangkat ini; menghapus sebagian akan meninggalkan payment yatim di server. |
+| D6 | Hapus transaksi = cascade hapus semua payment-nya. Offline hanya diizinkan jika cache payment lengkap (`sumPayments(cache) === paidAmount`), selain itu error "Butuh koneksi internet untuk menghapus transaksi ini". | Payment subkoleksi mungkin belum pernah di-cache di perangkat ini; menghapus sebagian akan meninggalkan payment yatim di server. Akibat rules `resource != null`: jika perangkat lain sudah menghapus salah satu payment, batch cascade offline ditolak saat sinkron (dilaporkan `reportWriteError`, transaksi tetap ada, ulangi saat online). |
 | D7 | Pembayaran **immutable** (tidak ada edit). Koreksi = hapus + tambah. | Menyederhanakan konsistensi `paidAmount` & rules. |
 | D8 | Bayar **tidak boleh melebihi sisa** (validasi klien). Tombol "Lunasi" = tambah payment sebesar sisa. Edit nominal transaksi tidak boleh < `paidAmount`. | Tidak ada konsep kembalian/kelebihan bayar. Rules tidak menegakkan `paidAmount <= amount` (konflik multi-device bisa membuatnya ditolak lalu hilang). |
 | D9 | Semua transaksi user di-load dengan satu listener; **filter & pencarian in-memory** (`utils/filter.ts`). | Data personal kecil (ratusan–ribuan dokumen); bekerja penuh offline; tidak perlu composite index; pencarian nama kontak (join) mudah. |
@@ -118,8 +118,8 @@ Pola tulis (wajib):
 | Buat transaksi | `setDoc` dengan `paidAmount: 0, status: 'belum_lunas'`. Kontak harus sudah ada (rules `exists`). |
 | Edit transaksi | `updateDoc` hanya field berubah + `status` + `updatedAt`. **Tidak** menulis `paidAmount`; **tidak** `setDoc` penuh. |
 | Tambah payment | `writeBatch`: `set payment` + `update tx {paidAmount: increment(+a), status, updatedAt}` |
-| Hapus payment | `writeBatch`: `delete payment` + `update tx {paidAmount: increment(-a), status, updatedAt}` |
-| Hapus transaksi | `writeBatch`: `delete tx` + `delete payments...` (tx di batch pertama; chunk `BATCH_LIMIT`) |
+| Hapus payment | `writeBatch`: `delete payment` + `update tx {paidAmount: increment(-a), status, updatedAt}`. Rules: payment **harus masih ada** (`resource != null`), jadi hapus ganda dari dua perangkat ditolak dan seluruh batch (termasuk `increment(-a)`) batal. |
+| Hapus transaksi | Ref = `[...payments, tx]`, di-chunk `BATCH_LIMIT`: **payments dulu, `delete tx` di batch TERAKHIR** (≤ 449 payments → satu batch atomik). Alasan: jika batch tengah gagal, transaksi masih ada sehingga hapus bisa diulang; urutan sebaliknya meninggalkan payment yatim yang tak terjangkau (tidak ada `collectionGroup`). Rules delete payment tidak butuh parent ada. |
 
 ---
 
@@ -181,7 +181,7 @@ UI: dialog konfirmasi berisi penjelasan + ketik `HAPUS`. Tampilkan progres per `
 |---|---|
 | — | `syncService.isOnline()` false → `AppError('offline')`, tidak ada yang dihapus. |
 | `reauth` | `authService.reauthenticate()`: native → `signInWithGoogle/Apple({ skipNativeAuth: false })` (sesi **native** dibutuhkan untuk revoke Apple & `deleteUser` native; lihat catatan). Web → `reauthenticateWithPopup`. **Cek `result.user.uid === uid` saat ini**, jika beda → sign-out native, `AppError('auth/user-mismatch')`. Dibatalkan → berhenti, tidak ada yang dihapus. Provider dipilih: `apple.com` jika user punya provider Apple dan platform iOS, selain itu `google.com`. |
-| `deleting_data` | Stop listener. `getDocsFromServer(transactions)`; per transaksi `getDocsFromServer(payments)`; batch: `delete tx` + payments (chunk `BATCH_LIMIT`, tx di batch pertama). Lalu contacts (chunk). Setiap `batch.commit()` di-await (online). Gagal di tengah → error, user bisa ulang (operasi idempoten). |
+| `deleting_data` | Stop listener. `getDocsFromServer(transactions)`; per transaksi `getDocsFromServer(payments)`; batch: payments lalu `delete tx` (chunk `BATCH_LIMIT`, tx di batch **terakhir**, sama dengan hapus transaksi §4). Lalu contacts (chunk). Dokumen `users/{uid}` tidak pernah dibuat (D10) sehingga tidak dihapus. Setiap `batch.commit()` di-await (online). Gagal di tengah → error, user bisa ulang (operasi idempoten). |
 | `revoking_apple` | Jika provider `apple.com` dan `appleAuthorizationCode` ada → `authService.revokeAppleToken(code)`. Gagal → coba sekali lagi, lalu lanjut (dicatat `console.warn`; tidak menghalangi penghapusan). |
 | `deleting_user` | `authService.deleteCurrentUser()`: native `FirebaseAuthentication.deleteUser()`; web `deleteUser(auth.currentUser)`. Jika tetap `auth/requires-recent-login` → error "Silakan ulangi", kembali ke step `reauth`. |
 | `cleanup` | `notificationService.cancelAll()`, `settingsService.clear()`, `authService.signOut()`, `syncService.clearLocalCache()`, reload ke `#/login` dengan pesan "Akun dan semua data telah dihapus". |
@@ -351,6 +351,14 @@ Signature & spesifikasi ada di file masing-masing. Hapus `notImplemented.ts` set
 ## 12. Keamanan & review checklist
 
 - Rules: hanya `request.auth.uid == uid`; whitelist key; tipe & rentang; `createdAt` immutable; deny default. Deploy rules **sebelum** build rilis.
+- Delete payment: `isOwner(uid) && resource != null` (tanpa get/getAfter, aman untuk batch hapus massal). Menolak hapus ganda sehingga `paidAmount` tidak berkurang dua kali.
+- Test rules (emulator, project `demo-utangpiutang`, tidak menyentuh project nyata): `tests/rules/*.test.ts`, config `vitest.rules.config.ts`, port emulator 8180 (`firebase.json`). Jalankan:
+  ```sh
+  source ~/.nvm/nvm.sh && nvm use 22
+  export JAVA_HOME=$HOME/Library/Java/JavaVirtualMachines/jbr-21.0.11/Contents/Home   # Java 21
+  npm run test:rules   # butuh firebase CLI (firebase-tools) di PATH
+  ```
+  `npm test` tidak menjalankan test ini (`--exclude 'tests/rules/**'`). Seed data memakai REST emulator `Authorization: Bearer owner` (melewati rules). Setiap perubahan `firestore.rules` wajib lulus `npm run test:rules` sebelum deploy.
 - Tidak ada query di luar `users/{uid}`; tidak ada `collectionGroup`.
 - Tidak menyimpan token/kredensial di Preferences/localStorage.
 - Logout menghapus cache lokal (D11). Android: `android:allowBackup="false"` + `dataExtractionRules` (`res/xml/data_extraction_rules.xml`, exclude semua domain untuk cloud-backup **dan** device-transfer — di Android 12+ `allowBackup=false` saja tidak mematikan transfer antar-perangkat).

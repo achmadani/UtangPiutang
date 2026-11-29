@@ -8,6 +8,7 @@ import type {
   TransactionInput,
   ValidationResult,
 } from '../types'
+import { AppError } from './errors'
 import { isValidDateString } from './date'
 import { formatRupiah } from './format'
 import { NAME_MAX, NOTE_MAX, PHONE_MAX, PHONE_PATTERN } from './limits'
@@ -90,4 +91,11 @@ export function validatePaymentInput(
   if (typeof input.note === 'string' && input.note.length > NOTE_MAX)
     errors.note = `Catatan maksimal ${NOTE_MAX} karakter`
   return result(errors)
+}
+
+/** Lempar AppError('validation') berisi pesan error pertama jika hasil validasi tidak ok. */
+export function assertOk(result: ValidationResult<string>, fallback = 'Data tidak valid'): void {
+  if (!result.ok) {
+    throw new AppError('validation', Object.values(result.errors)[0] ?? fallback)
+  }
 }

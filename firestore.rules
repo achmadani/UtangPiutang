@@ -131,8 +131,10 @@ service cloud.firestore {
                  == get(txPath()).data.paidAmount + request.resource.data.amount;
           // Pembayaran immutable; koreksi = hapus + tambah.
           allow update: if false;
-          // Tanpa get()/getAfter() agar batch hapus massal tidak melewati batas 20 akses dokumen.
-          allow delete: if isOwner(uid);
+          // Hanya payment yang MASIH ADA: hapus ganda (dua perangkat offline menghapus payment
+          // yang sama) ditolak sehingga seluruh batch, termasuk increment(-amount), ikut batal.
+          // Tanpa get()/getAfter() agar batch hapus massal tidak melewati batas akses dokumen.
+          allow delete: if isOwner(uid) && resource != null;
         }
       }
     }

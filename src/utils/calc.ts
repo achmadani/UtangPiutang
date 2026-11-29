@@ -17,6 +17,11 @@ export function remaining(amount: number, paidAmount: number): number {
   return Math.max(0, amount - paidAmount)
 }
 
+/** Kelebihan bayar = max(0, paidAmount - amount). 0 bila tidak ada kelebihan. */
+export function overpaid(amount: number, paidAmount: number): number {
+  return Math.max(0, paidAmount - amount)
+}
+
 /**
  * Sumber kebenaran status.
  * paidAmount <= 0 -> 'belum_lunas'; paidAmount >= amount -> 'lunas'; selain itu 'lunas_sebagian'.

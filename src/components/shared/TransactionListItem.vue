@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Transaction } from '../../types'
-import { deriveStatus, remaining } from '../../utils/calc'
+import { deriveStatus, overpaid, remaining } from '../../utils/calc'
 import { formatTanggal } from '../../utils/date'
 import MoneyText from './MoneyText.vue'
 import PendingDot from './PendingDot.vue'
@@ -17,6 +17,7 @@ const emit = defineEmits<{ select: [id: string] }>()
 
 const status = computed(() => deriveStatus(props.transaction.amount, props.transaction.paidAmount))
 const sisa = computed(() => remaining(props.transaction.amount, props.transaction.paidAmount))
+const kelebihan = computed(() => overpaid(props.transaction.amount, props.transaction.paidAmount))
 </script>
 
 <template>
@@ -40,7 +41,10 @@ const sisa = computed(() => remaining(props.transaction.amount, props.transactio
       </p>
     </div>
     <div class="shrink-0 text-right">
-      <p class="font-semibold"><MoneyText :amount="sisa" :tone="transaction.type" /></p>
+      <p v-if="kelebihan > 0" class="text-sm font-semibold text-amber-700">
+        Kelebihan bayar <MoneyText :amount="kelebihan" />
+      </p>
+      <p v-else class="font-semibold"><MoneyText :amount="sisa" :tone="transaction.type" /></p>
       <p v-if="status !== 'belum_lunas'" class="text-xs text-slate-500">
         dari <MoneyText :amount="transaction.amount" />
       </p>

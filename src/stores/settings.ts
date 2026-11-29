@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { notificationService } from '../services/notificationService'
 import { settingsService } from '../services/settingsService'
 import type { AppSettings } from '../types'
 import { DEFAULT_SETTINGS } from '../utils/settings'
@@ -8,7 +9,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const settings = ref<AppSettings>({ ...DEFAULT_SETTINGS })
   const loaded = ref(false)
 
-  /** Fase 5-D mengisi settingsService; sampai itu, gagal memuat = DEFAULT_SETTINGS. */
+  /** Gagal memuat = DEFAULT_SETTINGS. */
   async function load(): Promise<void> {
     try {
       settings.value = await settingsService.load()
@@ -28,10 +29,53 @@ export const useSettingsStore = defineStore('settings', () => {
     }
   }
 
+  /**
+   * Nyalakan/matikan pengingat (§10). Menyalakan -> requestPermission; selain 'granted' tetap OFF.
+   * @returns 'ok' | 'denied' (izin ditolak) | 'unsupported' (web).
+   */
+  async function setNotificationsEnabled(enabled: boolean): Promise<'ok' | 'denied' | 'unsupported'> {
+    if (!enabled) {
+      await save({ notificationsEnabled: false })
+      return 'ok'
+    }
+    if (!notificationService.isSupported()) {
+      await save({ notificationsEnabled: false })
+      return 'unsupported'
+    }
+    let permission: Awaited<ReturnType<typeof notificationService.requestPermission>> = 'denied'
+    try {
+      permission = await notificationService.requestPermission()
+    } catch (error) {
+      console.warn('[settings] requestPermission gagal', error)
+    }
+    if (permission !== 'granted') {
+      await save({ notificationsEnabled: false })
+      return 'denied'
+    }
+    await save({ notificationsEnabled: true })
+    return 'ok'
+  }
+
+  /** Dipanggil saat Pengaturan dibuka / app resume: izin dicabut di OS -> setting kembali OFF. */
+  async function syncWithPermission(): Promise<void> {
+    if (!settings.value.notificationsEnabled) return
+    if (!notificationService.isSupported()) {
+      await save({ notificationsEnabled: false })
+      return
+    }
+    try {
+      if ((await notificationService.checkPermission()) !== 'granted') {
+        await save({ notificationsEnabled: false })
+      }
+    } catch (error) {
+      console.warn('[settings] checkPermission gagal', error)
+    }
+  }
+
   function reset(): void {
     settings.value = { ...DEFAULT_SETTINGS }
     loaded.value = false
   }
 
-  return { settings, loaded, load, save, reset }
+  return { settings, loaded, load, save, setNotificationsEnabled, syncWithPermission, reset }
 })

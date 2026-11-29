@@ -44,3 +44,9 @@ ios/App/CapApp-SPM/symlinks/
 # Firebase CLI: project dipilih via --project <id>, tidak di-commit
 .firebaserc
 .firebase/
+
+# Firebase emulator logs
+firestore-debug.log
+firebase-debug.log
+firebase-debug.*.log
+ui-debug.log

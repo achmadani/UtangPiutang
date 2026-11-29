@@ -1,5 +1,6 @@
 import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'firebase/firestore'
 import type { Unsubscribe } from '../types'
+import { isBrowserOnline } from '../utils/network'
 import { getDb } from './firebase'
 
 /** Status jaringan & antrean tulis Firestore. */
@@ -13,17 +14,13 @@ export interface SyncService {
   clearLocalCache(): Promise<void>
 }
 
-function browserOnline(): boolean {
-  return typeof navigator === 'undefined' || navigator.onLine !== false
-}
-
 export const syncService: SyncService = {
   watchOnline(callback) {
     const on = () => callback(true)
     const off = () => callback(false)
     window.addEventListener('online', on)
     window.addEventListener('offline', off)
-    callback(browserOnline())
+    callback(isBrowserOnline())
     return () => {
       window.removeEventListener('online', on)
       window.removeEventListener('offline', off)
@@ -31,7 +28,7 @@ export const syncService: SyncService = {
   },
 
   async isOnline() {
-    return browserOnline()
+    return isBrowserOnline()
   },
 
   async waitForPendingWrites(timeoutMs) {

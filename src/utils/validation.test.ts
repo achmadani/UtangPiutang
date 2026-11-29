@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ContactInput, PaymentInput, TransactionInput } from '../types'
 import {
+  assertOk,
   validateContactInput,
   validatePaymentInput,
   validateTransactionInput,
@@ -98,5 +99,19 @@ describe('validatePaymentInput', () => {
   it('date tidak valid & note', () => {
     expect(err({ date: '2026-13-01' }).date).toBeTruthy()
     expect(err({ note: 'x'.repeat(501) }).note).toBeTruthy()
+  })
+})
+
+describe('assertOk', () => {
+  it('ok: tidak melempar', () => {
+    expect(() => assertOk({ ok: true })).not.toThrow()
+  })
+  it('gagal: AppError validation dengan pesan error pertama', () => {
+    expect(() => assertOk({ ok: false, errors: { name: 'Nama wajib diisi' } })).toThrow('Nama wajib diisi')
+    try {
+      assertOk({ ok: false, errors: {} }, 'cadangan')
+    } catch (e) {
+      expect(e).toMatchObject({ code: 'validation', message: 'cadangan' })
+    }
   })
 })

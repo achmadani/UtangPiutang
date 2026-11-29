@@ -3,14 +3,29 @@ import type {
   ListListener,
   Transaction,
   TransactionCreateInput,
+  TransactionInput,
   TransactionUpdateInput,
   Unsubscribe,
   WriteHandle,
 } from '../types'
-import { collection, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore'
-import { deriveStatus } from '../utils/calc'
-import { toAppError } from '../utils/errors'
-import { notImplemented } from '../utils/notImplemented'
+import {
+  collection,
+  doc,
+  getDocsFromCache,
+  getDocsFromServer,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  type DocumentReference,
+} from 'firebase/firestore'
+import { deriveStatus, sumPayments } from '../utils/calc'
+import { AppError, toAppError } from '../utils/errors'
+import { isBrowserOnline } from '../utils/network'
+import { assertOk, validateTransactionInput } from '../utils/validation'
+import { commitInChunksQueued } from './batch'
 import { getDb } from './firebase'
 import { paths } from './paths'
 import { int, mapList, str, toDate } from './snapshotMapping'
@@ -33,11 +48,12 @@ export interface TransactionService {
    */
   update(uid: string, current: Transaction, input: TransactionUpdateInput): WriteHandle
   /**
-   * Hapus transaksi + semua payments dalam writeBatch (dokumen transaksi di batch pertama,
-   * sisa payments di batch berikutnya jika > BATCH_LIMIT).
-   * Baca payments: online -> getDocsFromServer; offline -> getDocsFromCache dan WAJIB
-   * sumPayments(cache) === tx.paidAmount, jika tidak -> throw AppError('transaction/payments-not-synced').
-   * tx.paidAmount === 0 -> tidak perlu baca payments.
+   * Hapus semua payments + transaksi dalam writeBatch per BATCH_LIMIT: payments dulu, dokumen
+   * transaksi di batch TERAKHIR (kegagalan di tengah tidak menyisakan payments yatim yang tak
+   * terjangkau).
+   * Baca payments: online -> SELALU getDocsFromServer (meski paidAmount 0); offline -> getDocsFromCache
+   * dan WAJIB sumPayments(cache) === tx.paidAmount, jika tidak -> throw
+   * AppError('transaction/payments-not-synced'). Baca dilewati hanya bila offline && paidAmount === 0.
    */
   remove(uid: string, tx: Transaction): Promise<WriteHandle>
   /**
@@ -45,6 +61,17 @@ export interface TransactionService {
    * updateDoc { status, updatedAt } dan kembalikan handle; jika sudah konsisten -> null.
    */
   repairStatus(uid: string, tx: Transaction): WriteHandle | null
+}
+
+function notSyncedError(): AppError {
+  return new AppError(
+    'transaction/payments-not-synced',
+    'Butuh koneksi internet untuk menghapus transaksi ini.',
+  )
+}
+
+function assertValid(input: TransactionInput, paidAmount: number): void {
+  assertOk(validateTransactionInput(input, { paidAmount }))
 }
 
 export const transactionService: TransactionService = {
@@ -74,9 +101,79 @@ export const transactionService: TransactionService = {
       (error) => onError(toAppError(error)),
     )
   },
-  create: (uid, input) => notImplemented('transactionService.create', uid, input),
-  update: (uid, current, input) => notImplemented('transactionService.update', uid, current, input),
-  remove: (uid, tx) => notImplemented('transactionService.remove', uid, tx),
+  create(uid, input) {
+    const data = {
+      contactId: input.contactId,
+      type: input.type,
+      amount: input.amount,
+      date: input.date,
+      dueDate: input.dueDate ?? null,
+      note: input.note.trim(),
+    }
+    assertValid({ ...data }, 0)
+    const db = getDb()
+    const ref = doc(collection(db, paths.transactions(uid)))
+    const committed = setDoc(ref, {
+      ...data,
+      paidAmount: 0,
+      status: 'belum_lunas',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    })
+    return { id: ref.id, committed }
+  },
+  update(uid, current, input) {
+    const changes: Record<string, unknown> = {}
+    for (const key of ['contactId', 'type', 'amount', 'date', 'dueDate', 'note'] as const) {
+      if (input[key] !== undefined) changes[key] = key === 'note' ? (input.note as string).trim() : input[key]
+    }
+    const merged = {
+      contactId: current.contactId,
+      type: current.type,
+      amount: current.amount,
+      date: current.date,
+      dueDate: current.dueDate,
+      note: current.note,
+      ...changes,
+    } as TransactionInput
+    assertValid(merged, current.paidAmount)
+    const committed = updateDoc(doc(getDb(), paths.transaction(uid, current.id)), {
+      ...changes,
+      status: deriveStatus(merged.amount, current.paidAmount),
+      updatedAt: serverTimestamp(),
+    })
+    return { id: current.id, committed }
+  },
+  async remove(uid, tx) {
+    const db = getDb()
+    const txRef = doc(db, paths.transaction(uid, tx.id))
+    const online = isBrowserOnline()
+    let paymentRefs: DocumentReference[] = []
+    // Online: SELALU baca dari server (paidAmount lokal bisa basi). Lewati hanya bila offline & belum ada pembayaran.
+    if (online || tx.paidAmount > 0) {
+      const q = collection(db, paths.payments(uid, tx.id))
+      let snap
+      if (online) {
+        try {
+          snap = await getDocsFromServer(q)
+        } catch (e) {
+          // Jaringan sebenarnya tidak tersedia: perlakukan sebagai offline (cek cache di bawah).
+          if (toAppError(e).code !== 'offline') throw e
+        }
+      }
+      if (!snap) {
+        if (tx.paidAmount > 0) {
+          snap = await getDocsFromCache(q).catch(() => null)
+          const total = snap ? sumPayments(snap.docs.map((d) => ({ amount: Number(d.data().amount) }))) : -1
+          if (!snap || total !== tx.paidAmount) throw notSyncedError()
+        }
+      }
+      paymentRefs = snap ? snap.docs.map((d) => d.ref) : []
+    }
+    // Payments dulu, dokumen transaksi di batch TERAKHIR.
+    const committed = commitInChunksQueued([...paymentRefs, txRef])
+    return { id: tx.id, committed }
+  },
   repairStatus(uid, tx) {
     const status = deriveStatus(tx.amount, tx.paidAmount)
     if (tx.pending || tx.status === status) return null

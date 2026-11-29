@@ -1,0 +1,81 @@
+<script setup lang="ts">
+import { nextTick, ref, watch } from 'vue'
+import AppButton from '../ui/AppButton.vue'
+import AppInput from '../ui/AppInput.vue'
+
+const props = defineProps<{
+  open: boolean
+  confirmText: string
+  running: boolean
+  stepLabel: string
+  error: string | null
+  canConfirm: boolean
+}>()
+const emit = defineEmits<{ 'update:confirmText': [value: string]; close: []; confirm: [] }>()
+
+const dialog = ref<HTMLElement | null>(null)
+
+watch(
+  () => props.open,
+  async (open) => {
+    if (!open) return
+    await nextTick()
+    dialog.value?.querySelector<HTMLElement>('input')?.focus()
+  },
+)
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape' && !props.running) emit('close')
+}
+</script>
+
+<template>
+  <Teleport to="body">
+    <div
+      v-if="open"
+      class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center"
+      @click.self="!running && emit('close')"
+      @keydown="onKeydown"
+    >
+      <form
+        ref="dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="delete-account-title"
+        class="w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 shadow-xl"
+        @submit.prevent="canConfirm && emit('confirm')"
+      >
+        <h2 id="delete-account-title" class="text-lg font-semibold text-red-700">Hapus akun</h2>
+        <div class="space-y-2 text-sm text-slate-600">
+          <p>
+            Akun dan <strong>semua data</strong> (kontak, transaksi, dan pembayaran) akan dihapus
+            permanen dan tidak bisa dikembalikan.
+          </p>
+          <p>Perlu koneksi internet dan Anda akan diminta masuk ulang untuk verifikasi.</p>
+        </div>
+        <AppInput
+          :model-value="confirmText"
+          label="Ketik HAPUS untuk melanjutkan"
+          placeholder="HAPUS"
+          autocomplete="off"
+          :disabled="running"
+          @update:model-value="emit('update:confirmText', $event)"
+        />
+        <p v-if="running" class="flex items-center gap-2 text-sm text-slate-700" role="status">
+          <svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25" />
+            <path d="M4 12a8 8 0 0 1 8-8" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          {{ stepLabel }}
+        </p>
+        <p v-if="error" class="text-sm text-red-600" role="alert">{{ error }}</p>
+        <div class="flex justify-end gap-2">
+          <AppButton variant="secondary" :disabled="running" @click="emit('close')">Batal</AppButton>
+          <AppButton type="submit" variant="danger" :loading="running" :disabled="!canConfirm">
+            Hapus akun
+          </AppButton>
+        </div>
+      </form>
+    </div>
+  </Teleport>
+</template>
