@@ -23,7 +23,7 @@ export interface TransactionFormState {
 export function useTransactionForm(initial?: Partial<TransactionFormState>) {
   const form = reactive<TransactionFormState>({
     contactId: '',
-    type: 'utang',
+    type: 'piutang',
     amount: null,
     date: todayString(),
     dueDate: '',

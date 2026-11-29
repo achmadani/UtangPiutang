@@ -39,6 +39,7 @@ vi.mock('./authService', () => ({
 vi.mock('./notificationService', () => ({
   notificationService: { cancelAll: vi.fn(async () => void log.push('cancelNotif')) },
 }))
+vi.mock('./exportService', () => ({ clearExportCache: vi.fn(async () => {}) }))
 vi.mock('./settingsService', () => ({
   settingsService: { clear: vi.fn(async () => void log.push('clearSettings')) },
 }))
@@ -56,6 +57,7 @@ vi.mock('./syncService', () => ({
 import { AppError } from '../utils/errors'
 import { accountService } from './accountService'
 import { authService } from './authService'
+import { clearExportCache } from './exportService'
 
 beforeEach(() => {
   log.length = 0
@@ -137,5 +139,18 @@ describe('accountService.deleteAccount', () => {
       code: 'auth/requires-recent-login',
     })
     expect(window.location.reload).not.toHaveBeenCalled()
+  })
+})
+
+describe('accountService: clearExportCache', () => {
+  it('logout memanggil clearExportCache best-effort (gagal tidak menghalangi)', async () => {
+    vi.mocked(clearExportCache).mockClear()
+    vi.mocked(clearExportCache).mockRejectedValueOnce(new Error('x'))
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, replace: vi.fn(), reload })
+    await accountService.logout({ force: true })
+    expect(clearExportCache).toHaveBeenCalledTimes(1)
+    expect(authService.signOut).toHaveBeenCalled()
+    vi.unstubAllGlobals()
   })
 })

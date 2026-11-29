@@ -12,6 +12,8 @@ defineProps<{
   errors: Partial<Record<PaymentField, string>>
   /** Sisa yang bisa dibayar; 0 = form dinonaktifkan. */
   remaining: number
+  /** Tanggal transaksi (batas minimum tanggal bayar). */
+  minDate?: string
 }>()
 const emit = defineEmits<{
   'update:amount': [value: number | null]
@@ -23,7 +25,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <form class="space-y-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200" novalidate @submit.prevent="emit('submit')">
+  <form class="space-y-3 rounded-xl bg-white p-4 shadow ring-1 ring-slate-200" novalidate @submit.prevent="emit('submit')">
     <h2 class="text-base font-semibold text-slate-900">Tambah pembayaran</h2>
     <AmountInput
       :model-value="amount"
@@ -36,6 +38,7 @@ const emit = defineEmits<{
     <DateInput
       :model-value="date"
       label="Tanggal bayar"
+      :min="minDate || undefined"
       required
       :error="errors.date"
       @update:model-value="emit('update:date', $event)"

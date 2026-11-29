@@ -4,6 +4,7 @@ import { AppError, toAppError } from '../utils/errors'
 import { commitInChunks } from './batch'
 import { getDb } from './firebase'
 import { paths } from './paths'
+import { clearExportCache } from './exportService'
 import { authService } from './authService'
 import { notificationService } from './notificationService'
 import { settingsService } from './settingsService'
@@ -76,6 +77,7 @@ export const accountService: AccountService = {
     }
     // Listener & store dihentikan oleh pemanggil lewat beforeSignOut (service tidak boleh mengimpor store).
     beforeSignOut?.()
+    await bestEffort('exportService.clearExportCache', () => clearExportCache())
     await bestEffort('notificationService.cancelAll', () => notificationService.cancelAll())
     await bestEffort('settingsService.clear', () => settingsService.clear())
     await authService.signOut()
@@ -128,6 +130,7 @@ export const accountService: AccountService = {
     await authService.deleteCurrentUser()
 
     onProgress?.('cleanup')
+    await bestEffort('exportService.clearExportCache', () => clearExportCache())
     await bestEffort('notificationService.cancelAll', () => notificationService.cancelAll())
     await bestEffort('settingsService.clear', () => settingsService.clear())
     await bestEffort('authService.signOut', () => authService.signOut())

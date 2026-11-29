@@ -43,3 +43,9 @@ describe('useTransactionForm', () => {
     expect(f.changes(tx)).toEqual({ note: 'b', dueDate: null })
   })
 })
+
+describe('useTransactionForm default', () => {
+  it('jenis default transaksi baru adalah piutang', () => {
+    expect(useTransactionForm().form.type).toBe('piutang')
+  })
+})

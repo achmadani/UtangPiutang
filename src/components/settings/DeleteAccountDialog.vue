@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useBackHandler } from '../../composables/useBackHandler'
 import AppButton from '../ui/AppButton.vue'
 import AppInput from '../ui/AppInput.vue'
 
@@ -12,6 +13,14 @@ const props = defineProps<{
   canConfirm: boolean
 }>()
 const emit = defineEmits<{ 'update:confirmText': [value: string]; close: []; confirm: [] }>()
+
+useBackHandler(
+  computed(() => props.open),
+  () => {
+    if (!props.running) emit('close')
+    return true
+  },
+)
 
 const dialog = ref<HTMLElement | null>(null)
 

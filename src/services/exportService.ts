@@ -19,6 +19,23 @@ export interface ExportService {
   ): Promise<ExportResult>
 }
 
+const CSV_PREFIX = 'utang-piutang-'
+
+/** Hapus CSV ekspor milik app di Directory.Cache. Best-effort; web: no-op. */
+export async function clearExportCache(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return
+  try {
+    const { files } = await Filesystem.readdir({ path: '', directory: Directory.Cache })
+    await Promise.all(
+      files
+        .filter((f) => f.name.startsWith(CSV_PREFIX) && f.name.endsWith('.csv'))
+        .map((f) => Filesystem.deleteFile({ path: f.name, directory: Directory.Cache }).catch(() => {})),
+    )
+  } catch (error) {
+    console.warn('[export] clearExportCache dilewati', error)
+  }
+}
+
 function isShareCancel(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error ?? '')
   return /cancel/i.test(message)
@@ -57,6 +74,7 @@ export const exportService: ExportService = {
     }
 
     let uri: string
+    await clearExportCache()
     try {
       const written = await Filesystem.writeFile({
         path: fileName,

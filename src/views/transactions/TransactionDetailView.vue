@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PaymentForm from '../../components/payment/PaymentForm.vue'
 import PaymentList from '../../components/payment/PaymentList.vue'
 import ListState from '../../components/shared/ListState.vue'
 import TransactionSummary from '../../components/transaction/TransactionSummary.vue'
 import AppButton from '../../components/ui/AppButton.vue'
+import { useDeleteTransaction } from '../../composables/useDeleteTransaction'
 import { useConfirm } from '../../composables/useConfirm'
 import { useHeaderTitle } from '../../composables/useHeaderTitle'
 import { usePaymentForm } from '../../composables/usePaymentForm'
@@ -13,7 +14,6 @@ import { usePayments } from '../../composables/usePayments'
 import { useWriteTracker } from '../../composables/useWriteTracker'
 import { useToast } from '../../composables/useToast'
 import { paymentService } from '../../services/paymentService'
-import { transactionService } from '../../services/transactionService'
 import { useAuthStore } from '../../stores/auth'
 import { useContactsStore } from '../../stores/contacts'
 import { useTransactionsStore } from '../../stores/transactions'
@@ -34,6 +34,7 @@ const txId = computed(() => String(route.params.id ?? ''))
 const tx = computed(() => transactions.byId.get(txId.value) ?? null)
 const contactName = computed(() => (tx.value ? contacts.byId.get(tx.value.contactId)?.name : undefined))
 const sisa = computed(() => (tx.value ? remaining(tx.value.amount, tx.value.paidAmount) : 0))
+const { deleting, removeTransaction } = useDeleteTransaction(() => tx.value)
 const notFound = computed(() => transactions.status === 'ready' && !tx.value && !deleting.value)
 
 useHeaderTitle(() => contactName.value)
@@ -45,8 +46,6 @@ const payForm = usePaymentForm(() => ({
   remaining: sisa.value,
   transactionDate: tx.value?.date ?? '',
 }))
-
-const deleting = ref(false)
 
 const track = useWriteTracker()
 
@@ -76,26 +75,6 @@ async function removePayment(payment: Payment): Promise<void> {
     track(paymentService.remove(auth.uid, tx.value, payment))
     toast.success('Pembayaran dihapus')
   } catch (e) {
-    toast.error(toAppError(e).message)
-  }
-}
-
-async function removeTransaction(): Promise<void> {
-  if (!tx.value || !auth.uid || deleting.value) return
-  const ok = await confirm({
-    title: 'Hapus transaksi?',
-    message: 'Transaksi beserta seluruh riwayat pembayarannya akan dihapus permanen.',
-    confirmText: 'Hapus',
-    danger: true,
-  })
-  if (!ok || !tx.value) return
-  deleting.value = true
-  try {
-    track(await transactionService.remove(auth.uid, tx.value))
-    toast.success('Transaksi dihapus')
-    router.replace({ name: 'transactions' })
-  } catch (e) {
-    deleting.value = false
     toast.error(toAppError(e).message)
   }
 }
@@ -143,6 +122,7 @@ async function removeTransaction(): Promise<void> {
           v-model:note="payForm.form.note"
           :errors="payForm.errors.value"
           :remaining="sisa"
+          :min-date="tx?.date"
           @submit="addPayment"
           @pay-in-full="payForm.payInFull"
         />
@@ -153,6 +133,15 @@ async function removeTransaction(): Promise<void> {
             <PaymentList :payments="payments" @remove="removePayment" />
           </ListState>
         </section>
+
+        <button
+          type="button"
+          class="min-h-11 w-full rounded-lg border border-red-600 bg-white px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+          :disabled="deleting"
+          @click="removeTransaction"
+        >
+          Hapus transaksi
+        </button>
       </template>
     </ListState>
   </div>

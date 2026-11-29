@@ -4,7 +4,7 @@ Langkah di dokumen ini butuh akun/Console sehingga **harus dikerjakan sendiri**.
 
 Konvensi:
 - `<PROJECT_ID>` = Project ID Firebase Anda (contoh `utang-piutang-1a2b3`). Terlihat di Project settings > General.
-- Semua perintah dijalankan dari root repo `/Users/yayan/Work/personal/Piutang` kecuali disebut lain.
+- Semua perintah dijalankan dari root repo kecuali disebut lain.
 - File rahasia (`google-services.json`, `GoogleService-Info.plist`, `.env`, keystore, `keystore.properties`, `.p8`) **sudah di-gitignore — jangan di-commit, jangan ditempel ke chat**.
 
 ---
@@ -91,7 +91,7 @@ export JAVA_HOME=$HOME/Library/Java/JavaVirtualMachines/jbr-21.0.11/Contents/Hom
    ```
 3. Buat `android/keystore.properties` (gitignored; dibaca `android/app/build.gradle`):
    ```properties
-   storeFile=/Users/yayan/Secure/utangpiutang/utangpiutang-release.jks
+   storeFile=/Users/<user>/Secure/utangpiutang/utangpiutang-release.jks
    storePassword=<password keystore>
    keyAlias=utangpiutang
    keyPassword=<password key>

@@ -10,7 +10,7 @@ const emit = defineEmits<{ select: [id: string] }>()
 <template>
   <button
     type="button"
-    class="flex w-full items-center justify-between gap-3 rounded-xl bg-white p-3 text-left shadow-sm ring-1 ring-slate-200 active:bg-slate-50"
+    class="flex w-full items-center justify-between gap-3 rounded-xl bg-white p-3 text-left shadow ring-1 ring-slate-200 active:bg-slate-50"
     @click="emit('select', contact.id)"
   >
     <div class="min-w-0">

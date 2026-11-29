@@ -16,7 +16,7 @@ const posisi = computed(() => {
 <template>
   <section class="space-y-3" aria-label="Ringkasan">
     <div
-      class="rounded-2xl p-4 text-white shadow-sm"
+      class="rounded-2xl p-4 text-white shadow"
       :class="saldo < 0 ? 'bg-red-600' : 'bg-emerald-700'"
       data-testid="saldo-card"
     >
@@ -31,12 +31,12 @@ const posisi = computed(() => {
       </p>
     </div>
     <div class="grid grid-cols-2 gap-3">
-      <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200" data-testid="utang-card">
+      <div class="rounded-xl bg-white p-3 shadow ring-1 ring-slate-200" data-testid="utang-card">
         <p class="text-xs text-slate-500">Total Utang</p>
         <p class="font-semibold"><MoneyText :amount="summary.totalUtang" tone="utang" /></p>
         <p class="text-xs text-slate-500">{{ summary.activeUtangCount }} transaksi aktif</p>
       </div>
-      <div class="rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200" data-testid="piutang-card">
+      <div class="rounded-xl bg-white p-3 shadow ring-1 ring-slate-200" data-testid="piutang-card">
         <p class="text-xs text-slate-500">Total Piutang</p>
         <p class="font-semibold"><MoneyText :amount="summary.totalPiutang" tone="piutang" /></p>
         <p class="text-xs text-slate-500">{{ summary.activePiutangCount }} transaksi aktif</p>

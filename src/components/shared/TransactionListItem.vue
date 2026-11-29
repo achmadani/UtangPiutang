@@ -23,7 +23,7 @@ const kelebihan = computed(() => overpaid(props.transaction.amount, props.transa
 <template>
   <button
     type="button"
-    class="flex w-full items-start justify-between gap-3 rounded-xl bg-white p-3 text-left shadow-sm ring-1 ring-slate-200 active:bg-slate-50"
+    class="flex w-full items-start justify-between gap-3 rounded-xl bg-white p-3 text-left shadow ring-1 ring-slate-200 active:bg-slate-50"
     @click="emit('select', transaction.id)"
   >
     <div class="min-w-0 space-y-1">

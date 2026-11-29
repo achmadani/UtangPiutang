@@ -10,7 +10,7 @@ const emit = defineEmits<{ remove: [payment: Payment] }>()
 
 <template>
   <p v-if="payments.length === 0" class="py-4 text-center text-sm text-slate-500">Belum ada pembayaran.</p>
-  <ul v-else class="divide-y divide-slate-100 rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
+  <ul v-else class="divide-y divide-slate-100 rounded-xl bg-white shadow ring-1 ring-slate-200">
     <li v-for="p in payments" :key="p.id" class="flex items-center justify-between gap-3 p-3">
       <div class="min-w-0">
         <p class="flex items-center gap-1.5 font-semibold text-slate-900">

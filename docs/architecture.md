@@ -2,8 +2,9 @@
 
 Dokumen ini adalah **kontrak teknis** untuk Fase 3–8. Jika implementasi butuh menyimpang, ubah dokumen ini dulu (lewat architect), jangan diam-diam.
 
-- Stack: Vue 3.5 + Vite 8 + TS, Tailwind 4, vue-router 5 (hash history), Pinia 4, Vitest 5 (jsdom), Capacitor 8.6, Firebase JS SDK (Auth + Firestore), `@capacitor-firebase/authentication`.
+- Stack: Vue 3.5 + Vite 8 + TS, Tailwind 3.4 (PostCSS + autoprefixer; v4 butuh Chrome 111+), vue-router 5 (hash history), Pinia 4, Vitest 5 (jsdom), Capacitor 8.6, Firebase JS SDK (Auth + Firestore), `@capacitor-firebase/authentication`.
 - appId / Bundle ID: `id.biz.sinau.utangpiutang`.
+- Target WebView: Chrome/Android WebView 80+ dan Safari 14+ (`build.target`/`cssTarget` di `vite.config.ts` + `browserslist` di `package.json`). Alasan: WebView lama di perangkat uji (POCO X3 Pro). Jangan memakai fitur CSS/JS di atas target ini.
 - UI Bahasa Indonesia. Nominal = integer Rupiah (`number`, tanpa desimal).
 - Istilah: **utang** = saya berutang ke kontak; **piutang** = kontak berutang ke saya. **Sisa** = `amount - paidAmount`.
 
@@ -22,11 +23,16 @@ src/
   stores/       Pinia (setup store). Menyimpan state listener (read model) + status sinkron. Tidak memanggil firebase langsung.
                 auth.ts, contacts.ts, transactions.ts, sync.ts, settings.ts.
   composables/  Logika UI yang dipakai ulang: form (useContactForm, useTransactionForm, usePaymentForm),
-                useSessionData (start/stop listener sesuai login), useReminderSync, useToast, useConfirm.
+                useSessionData (start/stop listener sesuai login), useReminderSync, useToast, useConfirm,
+                useDeleteTransaction (konfirmasi + hapus + navigasi), useBackHandler (stack handler tombol back
+                Android untuk dialog/sheet; handler teratas dipanggil dulu).
   components/   Komponen kecil presentasional. Props in, emits out. Tidak memanggil service.
-                ui/ (dasar), shared/ (dipakai >1 modul), contact/, transaction/, dashboard/, settings/.
+                ui/ (dasar), shared/ (dipakai >1 modul), contact/, transaction/, payment/, dashboard/, filter/,
+                report/ (chart SVG tanpa library, kartu laporan), settings/, layout/.
   views/        Halaman per route. Merangkai store + composable + komponen. Boleh panggil service untuk aksi tulis.
-  router/       index.ts (createRouter + guard), routes/*.ts (satu file per modul), meta.d.ts (tipe RouteMeta).
+  router/       index.ts (createRouter + guard), routes/*.ts (satu file per modul), meta.d.ts (tipe RouteMeta),
+                redirect.ts (validasi redirect login), notificationTap.ts (tap notifikasi -> detail transaksi),
+                androidBack.ts (tombol back Android, lihat §2.1).
 ```
 
 Aturan:
@@ -51,6 +57,7 @@ Aturan:
 | `/kontak/baru` | `contact-new` | A | `requiresAuth` | |
 | `/kontak/:id` | `contact-detail` | A | `requiresAuth` | Saldo + riwayat transaksi kontak. |
 | `/kontak/:id/ubah` | `contact-edit` | A | `requiresAuth` | |
+| `/laporan` | `report` | Laporan | `requiresAuth` | Ringkasan per periode (chart utang/piutang, kontak teratas). Perhitungan murni di `utils/report.ts`, tipe di `types/report.ts`. |
 | `/pengaturan` | `settings` | D | `requiresAuth` | Notifikasi on/off, export CSV, logout, hapus akun. |
 | `/:pathMatch(.*)*` | — | Fondasi | — | redirect `/`. |
 
@@ -70,6 +77,13 @@ Guard (`router.beforeEach`, di `router/index.ts`):
 5. Jika `onAuthChange` berubah ke `null` saat di halaman `requiresAuth` → `router.replace({ name: 'login' })`.
 6. Route `:id` yang tidak ditemukan di store (setelah status `ready`) → tampilkan EmptyState "Data tidak ditemukan" + tombol kembali (jangan crash).
 
+Tab bawah (BottomNav): Beranda (`dashboard`), Transaksi, Laporan, Kontak, Pengaturan.
+
+### 2.1 Tombol back Android (`router/androidBack.ts`)
+`App.addListener('backButton')` (hanya Android), urutan:
+1. `runBackHandlers()` (`composables/useBackHandler.ts`): dialog/sheet terbuka menutup diri dulu.
+2. `decideBackAction` (fungsi murni, ber-test): `dashboard`/`login` → keluar app; root tab lain → `replace` ke `dashboard`; ada riwayat → `router.back()`; tanpa riwayat (mis. dibuka dari notifikasi) → `replace` ke parent logis (edit → detail, detail/baru → daftar).
+
 ---
 
 ## 3. Keputusan desain
@@ -81,9 +95,9 @@ Guard (`router.beforeEach`, di `router/index.ts`):
 | D3 | Field tambahan **`paidAmount`** (int ≥ 0) di transaksi, di-update dengan `increment()` dalam `writeBatch` bersama dokumen payment. | Dashboard, saldo kontak, filter status, CSV, notifikasi cukup membaca koleksi `transactions` (tanpa N query subkoleksi). `increment` konvergen walau dua perangkat offline menambah pembayaran bersamaan (set absolut akan kehilangan salah satu). `writeBatch` atomik & jalan offline; `runTransaction` **dilarang** (gagal offline). Rules memverifikasi `paidAmount` naik tepat sebesar `amount` payment baru (create). |
 | D4 | `status` **disimpan** (dihitung klien saat tulis) tetapi **UI selalu memakai `deriveStatus(amount, paidAmount)`**. | Disimpan agar data di Firestore/Console tetap lengkap & bisa dipakai query kelak. Bisa tertinggal saat konflik multi-device (status dihitung dari view lokal, `paidAmount` hasil increment server) → rules TIDAK menegakkan konsistensi status (agar tulis offline tidak ditolak & hilang), dan `transactionsStore` memanggil `transactionService.repairStatus` untuk snapshot server (`fromCache=false`, `!pending`) yang tidak konsisten. |
 | D5 | **Hapus kontak dilarang** jika masih punya transaksi (lunas pun). UI menampilkan pesan "Hapus atau pindahkan transaksinya dulu". | Mencegah batch besar offline & hilang data tak sengaja. Cascade bisa ditambah nanti. (Menunggu persetujuan user, lihat §14.) |
-| D6 | Hapus transaksi = cascade hapus semua payment-nya. Offline hanya diizinkan jika cache payment lengkap (`sumPayments(cache) === paidAmount`), selain itu error "Butuh koneksi internet untuk menghapus transaksi ini". | Payment subkoleksi mungkin belum pernah di-cache di perangkat ini; menghapus sebagian akan meninggalkan payment yatim di server. Akibat rules `resource != null`: jika perangkat lain sudah menghapus salah satu payment, batch cascade offline ditolak saat sinkron (dilaporkan `reportWriteError`, transaksi tetap ada, ulangi saat online). |
+| D6 | Hapus transaksi = cascade hapus semua payment-nya dan **wajib online**: payments dibaca dengan `getDocsFromServer`; offline (atau baca server gagal `offline`) → `AppError('transaction/payments-not-synced')` "Butuh koneksi internet untuk menghapus transaksi ini". | Cache lokal bisa basi walau tampak lengkap (perangkat lain menambah pembayaran online) → hapus offline meninggalkan payment yatim di server yang tak terjangkau hapus akun (enumerasi lewat transaksi). Revisi Fase 10 (sebelumnya offline diizinkan jika `sumPayments(cache) === paidAmount`). |
 | D7 | Pembayaran **immutable** (tidak ada edit). Koreksi = hapus + tambah. | Menyederhanakan konsistensi `paidAmount` & rules. |
-| D8 | Bayar **tidak boleh melebihi sisa** (validasi klien). Tombol "Lunasi" = tambah payment sebesar sisa. Edit nominal transaksi tidak boleh < `paidAmount`. | Tidak ada konsep kembalian/kelebihan bayar. Rules tidak menegakkan `paidAmount <= amount` (konflik multi-device bisa membuatnya ditolak lalu hilang). |
+| D8 | Bayar **tidak boleh melebihi sisa** dan **tanggal bayar >= tanggal transaksi** (validasi klien **dan** rules). Tombol "Lunasi" = tambah payment sebesar sisa. Edit nominal transaksi tidak boleh < `paidAmount`. | Tidak ada konsep kembalian/kelebihan bayar. Rules menegakkan `paidAmount <= amount` (revisi Fase 10): pada konflik multi-device (dua pelunasan offline) batch yang sampai kedua ditolak, SDK me-rollback cache lokal, user mendapat toast `reportWriteError`. Kehilangan tulis itu disengaja: lebih baik daripada sisa negatif. Klien tetap memvalidasi sama persis sehingga penolakan hanya terjadi saat konflik. |
 | D9 | Semua transaksi user di-load dengan satu listener; **filter & pencarian in-memory** (`utils/filter.ts`). | Data personal kecil (ratusan–ribuan dokumen); bekerja penuh offline; tidak perlu composite index; pencarian nama kontak (join) mudah. |
 | D10 | Tanpa dokumen `users/{uid}` (rules menolak). Pengaturan lokal di Preferences. | Tidak dibutuhkan; mengurangi permukaan data. |
 | D11 | Logout menghapus cache Firestore lokal (`clearIndexedDbPersistence`) lalu reload. | Mencegah data user A terlihat oleh user B di perangkat yang sama. Data kembali dari server setelah login. |
@@ -229,7 +243,7 @@ Dipasang oleh fase yang memakainya (major 8): `@capacitor/app` (Fase 4/5-D, resu
   - `permission-denied` → kemungkinan sesi tidak valid → store memanggil `expireSession()` (§5.5) → `accountService.logout({ force: true, beforeSignOut })` dengan pesan "Sesi berakhir, silakan masuk lagi". Diabaikan jika `sessionEnding` sudah `true`.
   - lainnya → `status='error'`, tampilkan tombol "Coba lagi" (subscribe ulang). `unavailable` tidak muncul di listener (SDK otomatis retry).
 - Tulis: service memanggil `setDoc/updateDoc/batch.commit()` **tanpa await di UI**; kembalikan `WriteHandle`. View langsung navigasi/tutup form + toast "Tersimpan". `committed.catch(err => syncStore.reportWriteError(toAppError(err)))` → toast "Perubahan ditolak server: {pesan}" (cache lokal otomatis di-rollback SDK).
-- Baca sekali (`getDocs`): default (server jika online, fallback cache). Pakai `getDocsFromServer` hanya untuk hapus akun & hapus transaksi online.
+- Baca sekali (`getDocs`): default (server jika online, fallback cache). Pakai `getDocsFromServer` hanya untuk hapus akun & hapus transaksi (keduanya wajib online).
 - Status repair (D4): di `transactionsStore` setelah snapshot `fromCache=false`, untuk setiap tx `!pending && status !== deriveStatus(...)` → `transactionService.repairStatus` (maks sekali per tx per sesi).
 - Validasi klien wajib mencerminkan rules: tulis offline yang kemudian ditolak server akan hilang, jadi rules tidak boleh lebih ketat daripada validasi klien.
 
@@ -351,6 +365,7 @@ Signature & spesifikasi ada di file masing-masing. Hapus `notImplemented.ts` set
 ## 12. Keamanan & review checklist
 
 - Rules: hanya `request.auth.uid == uid`; whitelist key; tipe & rentang; `createdAt` immutable; deny default. Deploy rules **sebelum** build rilis.
+- Transaksi: `0 <= paidAmount <= amount` (D8). Create payment: `date >= transaksi.date` dan `paidAmount` setelah batch = sebelum + `amount`.
 - Delete payment: `isOwner(uid) && resource != null` (tanpa get/getAfter, aman untuk batch hapus massal). Menolak hapus ganda sehingga `paidAmount` tidak berkurang dua kali.
 - Test rules (emulator, project `demo-utangpiutang`, tidak menyentuh project nyata): `tests/rules/*.test.ts`, config `vitest.rules.config.ts`, port emulator 8180 (`firebase.json`). Jalankan:
   ```sh
@@ -404,3 +419,4 @@ Status: butir 1–7 **disetujui user** (Fase 3).
 ## 15. Perubahan setelah Fase 3 (disetujui user)
 - **Sign in with Apple dinonaktifkan sementara** (Apple Developer Program berbayar belum ada). `providers: ['google.com']` di `capacitor.config.ts`, entitlement `applesignin` dikomentari di `ios/App/App/App.entitlements`. Kode Apple di service tetap mengikuti kontrak tetapi tombol Apple disembunyikan lewat flag `APPLE_SIGN_IN_ENABLED = false` di **`src/config/features.ts`** (satu-satunya tempat flag fitur). Flag diterapkan di `authService.availableProviders()` (Apple hanya muncul jika `platform()==='ios' && APPLE_SIGN_IN_ENABLED`), sehingga UI cukup membaca `availableProviders()`. Pengecualian layering: `src/config/` boleh diimpor dari lapisan mana pun (konstanta murni, tanpa runtime). Aktifkan kembali sebelum rilis App Store (Guideline 4.8).
 - Project Firebase memakai project existing; OAuth consent screen existing.
+- **Fase 6–10:** Tailwind diturunkan ke 3.4 + build target chrome80/safari14 (WebView lama); tombol Hapus transaksi tambahan (`useDeleteTransaction`); tombol back Android (§2.1); fitur Laporan (`/laporan`, tab baru); default jenis transaksi baru `piutang`; rules `paidAmount <= amount` + tanggal payment (D8); hapus transaksi wajib online (D6); iOS `PrivacyInfo.xcprivacy` (UserDefaults CA92.1, FileTimestamp C617.1; data dikumpulkan: email, nama, user ID, info keuangan, kontak — linked, tanpa tracking, App Functionality).

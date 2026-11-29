@@ -8,6 +8,7 @@ import AppInput from '../../components/ui/AppInput.vue'
 import DateInput from '../../components/ui/DateInput.vue'
 import SelectInput from '../../components/ui/SelectInput.vue'
 import ListState from '../../components/shared/ListState.vue'
+import { useDeleteTransaction } from '../../composables/useDeleteTransaction'
 import { useSafeBack } from '../../composables/useSafeBack'
 import { useWriteTracker } from '../../composables/useWriteTracker'
 import { useToast } from '../../composables/useToast'
@@ -71,7 +72,10 @@ watch(
 const contactOptions = computed(() => contacts.items.map((c) => ({ value: c.id, label: c.name })))
 const listStatus = computed(() => (contacts.status === 'ready' && isEdit.value ? transactions.status : contacts.status))
 const noContacts = computed(() => contacts.status === 'ready' && contacts.items.length === 0)
-const notFound = computed(() => isEdit.value && transactions.status === 'ready' && !current.value)
+const { deleting, removeTransaction } = useDeleteTransaction(() => current.value)
+const notFound = computed(
+  () => isEdit.value && transactions.status === 'ready' && !current.value && !deleting.value,
+)
 const paidAmount = computed(() => current.value?.paidAmount ?? 0)
 const dueMin = computed(() => form.date || undefined)
 
@@ -152,6 +156,15 @@ function submit(): void {
           <AppButton variant="secondary" class="flex-1" @click="goBack">Batal</AppButton>
           <AppButton type="submit" class="flex-1" :loading="saving">Simpan</AppButton>
         </div>
+        <button
+          v-if="isEdit"
+          type="button"
+          class="min-h-11 w-full rounded-lg border border-red-600 bg-white px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+          :disabled="deleting || saving"
+          @click="removeTransaction"
+        >
+          Hapus transaksi
+        </button>
       </form>
     </ListState>
   </div>

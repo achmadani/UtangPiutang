@@ -32,7 +32,7 @@ const emit = defineEmits<{ submit: []; cancel: [] }>()
         v-model="form.note"
         rows="3"
         :maxlength="NOTE_MAX"
-        class="block w-full rounded-lg border bg-white px-3 py-2 text-base text-slate-900 focus:outline-2 focus:outline-teal-600"
+        class="block w-full rounded-lg border bg-white px-3 py-2 text-base text-slate-900 focus:outline focus:outline-2 focus:outline-teal-600"
         :class="errors.note ? 'border-red-500' : 'border-slate-300'"
       />
       <p v-if="errors.note" class="text-sm text-red-600">{{ errors.note }}</p>

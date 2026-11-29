@@ -100,6 +100,10 @@ describe('validatePaymentInput', () => {
     expect(err({ date: '2026-13-01' }).date).toBeTruthy()
     expect(err({ note: 'x'.repeat(501) }).note).toBeTruthy()
   })
+  it('date sebelum tanggal transaksi ditolak; sama dengan tanggal transaksi boleh', () => {
+    expect(err({ date: '2026-10-31' }).date).toBe('Tanggal bayar tidak boleh sebelum tanggal transaksi')
+    expect(err({ date: '2026-11-01' }).date).toBeUndefined()
+  })
 })
 
 describe('assertOk', () => {

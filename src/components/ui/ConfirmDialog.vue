@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useBackHandler } from '../../composables/useBackHandler'
 import AppButton from './AppButton.vue'
 
 const props = withDefaults(
@@ -15,6 +16,14 @@ const props = withDefaults(
   { confirmText: 'Ya', cancelText: 'Batal', danger: false, loading: false },
 )
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
+
+useBackHandler(
+  computed(() => props.open),
+  () => {
+    if (!props.loading) emit('cancel')
+    return true
+  },
+)
 
 const dialog = ref<HTMLElement | null>(null)
 let previouslyFocused: HTMLElement | null = null

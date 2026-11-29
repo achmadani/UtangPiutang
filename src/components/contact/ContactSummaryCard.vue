@@ -7,7 +7,7 @@ defineProps<{ balance: ContactBalance }>()
 </script>
 
 <template>
-  <section class="space-y-2 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200" aria-label="Ringkasan saldo">
+  <section class="space-y-2 rounded-xl bg-white p-4 shadow ring-1 ring-slate-200" aria-label="Ringkasan saldo">
     <p class="text-lg font-semibold">
       <ContactBalanceText :balance="balance.saldoBersih" :transaction-count="balance.transactionCount" />
     </p>

@@ -11,7 +11,6 @@ import type {
 import {
   collection,
   doc,
-  getDocsFromCache,
   getDocsFromServer,
   onSnapshot,
   orderBy,
@@ -21,7 +20,7 @@ import {
   updateDoc,
   type DocumentReference,
 } from 'firebase/firestore'
-import { deriveStatus, sumPayments } from '../utils/calc'
+import { deriveStatus } from '../utils/calc'
 import { AppError, toAppError } from '../utils/errors'
 import { isBrowserOnline } from '../utils/network'
 import { assertOk, validateTransactionInput } from '../utils/validation'
@@ -51,9 +50,8 @@ export interface TransactionService {
    * Hapus semua payments + transaksi dalam writeBatch per BATCH_LIMIT: payments dulu, dokumen
    * transaksi di batch TERAKHIR (kegagalan di tengah tidak menyisakan payments yatim yang tak
    * terjangkau).
-   * Baca payments: online -> SELALU getDocsFromServer (meski paidAmount 0); offline -> getDocsFromCache
-   * dan WAJIB sumPayments(cache) === tx.paidAmount, jika tidak -> throw
-   * AppError('transaction/payments-not-synced'). Baca dilewati hanya bila offline && paidAmount === 0.
+   * WAJIB online: offline (atau server unavailable) -> throw AppError('transaction/payments-not-synced')
+   * sebelum ada write. Payments SELALU dibaca via getDocsFromServer.
    */
   remove(uid: string, tx: Transaction): Promise<WriteHandle>
   /**
@@ -66,7 +64,7 @@ export interface TransactionService {
 function notSyncedError(): AppError {
   return new AppError(
     'transaction/payments-not-synced',
-    'Butuh koneksi internet untuk menghapus transaksi ini.',
+    'Butuh koneksi internet untuk menghapus transaksi.',
   )
 }
 
@@ -147,29 +145,16 @@ export const transactionService: TransactionService = {
   async remove(uid, tx) {
     const db = getDb()
     const txRef = doc(db, paths.transaction(uid, tx.id))
-    const online = isBrowserOnline()
-    let paymentRefs: DocumentReference[] = []
-    // Online: SELALU baca dari server (paidAmount lokal bisa basi). Lewati hanya bila offline & belum ada pembayaran.
-    if (online || tx.paidAmount > 0) {
-      const q = collection(db, paths.payments(uid, tx.id))
-      let snap
-      if (online) {
-        try {
-          snap = await getDocsFromServer(q)
-        } catch (e) {
-          // Jaringan sebenarnya tidak tersedia: perlakukan sebagai offline (cek cache di bawah).
-          if (toAppError(e).code !== 'offline') throw e
-        }
-      }
-      if (!snap) {
-        if (tx.paidAmount > 0) {
-          snap = await getDocsFromCache(q).catch(() => null)
-          const total = snap ? sumPayments(snap.docs.map((d) => ({ amount: Number(d.data().amount) }))) : -1
-          if (!snap || total !== tx.paidAmount) throw notSyncedError()
-        }
-      }
-      paymentRefs = snap ? snap.docs.map((d) => d.ref) : []
+    // Wajib online: tidak ada jalur cache (payments basi bisa menyisakan data yatim).
+    if (!isBrowserOnline()) throw notSyncedError()
+    let snap
+    try {
+      snap = await getDocsFromServer(collection(db, paths.payments(uid, tx.id)))
+    } catch (e) {
+      if (toAppError(e).code === 'offline') throw notSyncedError()
+      throw e
     }
+    const paymentRefs: DocumentReference[] = snap.docs.map((d) => d.ref)
     // Payments dulu, dokumen transaksi di batch TERAKHIR.
     const committed = commitInChunksQueued([...paymentRefs, txRef])
     return { id: tx.id, committed }

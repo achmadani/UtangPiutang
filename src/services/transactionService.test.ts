@@ -122,12 +122,15 @@ describe('transactionService.remove', () => {
       'users/u1/transactions/t1',
     ])
   })
-  it('offline + paidAmount 0: tidak baca payments sama sekali', async () => {
+  it('offline: ditolak sebelum baca/tulis apa pun', async () => {
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
-    await transactionService.remove('u1', base)
+    await expect(transactionService.remove('u1', base)).rejects.toMatchObject({
+      code: 'transaction/payments-not-synced',
+      message: 'Butuh koneksi internet untuk menghapus transaksi.',
+    })
     expect(fs.getDocsFromServer).not.toHaveBeenCalled()
     expect(fs.getDocsFromCache).not.toHaveBeenCalled()
-    expect(fs.batches[0]!.ops).toEqual([['delete', { path: 'users/u1/transactions/t1' }]])
+    expect(fs.batches).toHaveLength(0)
   })
   it('online: payments dulu, tx terakhir', async () => {
     fs.getDocsFromServer.mockResolvedValue(docsOf([1000, 2000]))
@@ -145,26 +148,12 @@ describe('transactionService.remove', () => {
     expect(fs.batches[0]!.ops.some((o) => (o[1] as { path: string }).path.includes('transactions'))).toBe(false)
     expect(fs.batches.every((b) => b.commit.mock.calls.length === 1)).toBe(true)
   })
-  it('offline + cache lengkap: boleh', async () => {
-    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
-    fs.getDocsFromCache.mockResolvedValue(docsOf([1000, 2000]))
-    await transactionService.remove('u1', { ...base, paidAmount: 3000 })
-    expect(fs.getDocsFromServer).not.toHaveBeenCalled()
-    expect(fs.batches[0]!.ops).toHaveLength(3)
-  })
-  it('offline + cache tidak lengkap: error dan tidak menulis', async () => {
-    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
-    fs.getDocsFromCache.mockResolvedValue(docsOf([1000]))
-    await expect(transactionService.remove('u1', { ...base, paidAmount: 3000 })).rejects.toMatchObject({
-      code: 'transaction/payments-not-synced',
-    })
-    expect(fs.batches).toHaveLength(0)
-  })
-  it('online tapi server unavailable: jatuh ke aturan cache', async () => {
+  it('online tapi server unavailable: ditolak, tidak menulis', async () => {
     fs.getDocsFromServer.mockRejectedValue({ code: 'unavailable' })
-    fs.getDocsFromCache.mockResolvedValue(docsOf([]))
     await expect(transactionService.remove('u1', { ...base, paidAmount: 3000 })).rejects.toMatchObject({
       code: 'transaction/payments-not-synced',
     })
+    expect(fs.getDocsFromCache).not.toHaveBeenCalled()
+    expect(fs.batches).toHaveLength(0)
   })
 })

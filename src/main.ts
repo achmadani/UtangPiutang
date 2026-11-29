@@ -4,6 +4,7 @@ import './style.css'
 import App from './App.vue'
 import router from './router'
 import { authService } from './services/authService'
+import { setupAndroidBack } from './router/androidBack'
 import { setupNotificationTap } from './router/notificationTap'
 import { useAuthStore } from './stores/auth'
 
@@ -13,6 +14,7 @@ async function bootstrap(): Promise<void> {
   app.use(pinia)
   // Daftarkan sedini mungkin agar tap notifikasi saat cold start tidak terlewat; navigasi menunggu router siap.
   setupNotificationTap(router)
+  setupAndroidBack(router)
   try {
     // Tunggu status auth pertama (jalan offline) agar tidak ada kedip halaman login.
     await authService.ready()

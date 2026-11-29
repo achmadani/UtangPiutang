@@ -86,6 +86,9 @@ service cloud.firestore {
             && isAmount(d.amount)
             && d.paidAmount is int
             && d.paidAmount >= 0
+            // Cegah lebih bayar (mis. dua pelunasan offline dari dua perangkat): batch kedua ditolak.
+            // Juga menolak edit amount di bawah paidAmount.
+            && d.paidAmount <= d.amount
             && isDateStr(d.date)
             && (d.dueDate == null || (isDateStr(d.dueDate) && d.dueDate >= d.date))
             && isText(d.note, 500)
@@ -127,6 +130,8 @@ service cloud.firestore {
           allow create: if isOwner(uid)
             && validPayment(request.resource.data)
             && exists(txPath())
+            // Tanggal bayar tidak boleh sebelum tanggal transaksi (string 'YYYY-MM-DD' leksikografis).
+            && request.resource.data.date >= get(txPath()).data.date
             && getAfter(txPath()).data.paidAmount
                  == get(txPath()).data.paidAmount + request.resource.data.amount;
           // Pembayaran immutable; koreksi = hapus + tambah.

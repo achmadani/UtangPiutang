@@ -53,7 +53,7 @@ function onInput(event: Event): void {
         placeholder="0"
         :disabled="disabled"
         :aria-invalid="!!error"
-        class="block min-h-11 w-full rounded-lg border bg-white py-2 pr-3 pl-10 text-base text-slate-900 focus:outline-2 focus:outline-teal-600 disabled:bg-slate-100"
+        class="block min-h-11 w-full rounded-lg border bg-white py-2 pr-3 pl-10 text-base text-slate-900 focus:outline focus:outline-2 focus:outline-teal-600 disabled:bg-slate-100"
         :class="error ? 'border-red-500' : 'border-slate-300'"
         @input="onInput"
       />

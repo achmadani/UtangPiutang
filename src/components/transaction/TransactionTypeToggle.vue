@@ -5,8 +5,8 @@ defineProps<{ modelValue: TransactionType; error?: string }>()
 const emit = defineEmits<{ 'update:modelValue': [value: TransactionType] }>()
 
 const options: { value: TransactionType; label: string; active: string }[] = [
-  { value: 'utang', label: 'Saya berutang', active: 'bg-red-600 text-white' },
   { value: 'piutang', label: 'Orang berutang ke saya', active: 'bg-teal-700 text-white' },
+  { value: 'utang', label: 'Saya berutang', active: 'bg-red-600 text-white' },
 ]
 </script>
 

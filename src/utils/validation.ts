@@ -87,6 +87,8 @@ export function validatePaymentInput(
     errors.amount = `Melebihi sisa ${formatRupiah(context.remaining)}`
 
   if (!isValidDateString(input.date)) errors.date = 'Tanggal tidak valid'
+  else if (input.date < context.transactionDate)
+    errors.date = 'Tanggal bayar tidak boleh sebelum tanggal transaksi'
 
   if (typeof input.note === 'string' && input.note.length > NOTE_MAX)
     errors.note = `Catatan maksimal ${NOTE_MAX} karakter`

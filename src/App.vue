@@ -27,7 +27,7 @@ useReminderSync()
 
 const showChrome = computed(() => route.meta.requiresAuth === true)
 
-const TAB_ROOTS = ['dashboard', 'transactions', 'contacts', 'settings']
+const TAB_ROOTS = ['dashboard', 'transactions', 'report', 'contacts', 'settings']
 const showBack = computed(() => !TAB_ROOTS.includes(String(route.name ?? '')))
 
 const activeTab = computed(() => {

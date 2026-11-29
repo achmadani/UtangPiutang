@@ -56,9 +56,16 @@ function txData(over: Record<string, unknown> = {}) {
 }
 
 /** Batch tambah payment persis seperti paymentService.add. */
-function addPaymentBatch(d: Firestore, txId: string, payId: string, amount: number, incrementBy = amount) {
+function addPaymentBatch(
+  d: Firestore,
+  txId: string,
+  payId: string,
+  amount: number,
+  incrementBy = amount,
+  date = '2026-01-12',
+) {
   const b = writeBatch(d)
-  b.set(doc(d, payPath(txId, payId)), { amount, date: '2026-01-12', note: '', createdAt: serverTimestamp() })
+  b.set(doc(d, payPath(txId, payId)), { amount, date, note: '', createdAt: serverTimestamp() })
   b.update(doc(d, txPath(txId)), {
     paidAmount: increment(incrementBy),
     status: 'lunas_sebagian',
@@ -212,6 +219,13 @@ describe('transaksi', () => {
     await expectDenied(updateDoc(ref, { foo: 1, ...ts }))
   })
 
+  it('edit amount di bawah paidAmount ditolak; sama dengan paidAmount diterima', async () => {
+    await seed([{ path: txPath('t8'), data: txSeed('c1', { paidAmount: 40000, status: 'lunas_sebagian' }) }])
+    const ref = doc(db, txPath('t8'))
+    await expectDenied(updateDoc(ref, { amount: 39999, status: 'lunas', updatedAt: serverTimestamp() }))
+    await updateDoc(ref, { amount: 40000, status: 'lunas', updatedAt: serverTimestamp() })
+  })
+
   it('repairStatus (hanya status + updatedAt) diterima', async () => {
     await seed([{ path: txPath('t9'), data: txSeed('c1', { paidAmount: 100000, status: 'belum_lunas' }) }])
     await updateDoc(doc(db, txPath('t9')), { status: 'lunas', updatedAt: serverTimestamp() })
@@ -223,6 +237,26 @@ describe('pembayaran', () => {
   it('batch tambah (set + increment) diterima dan paidAmount bertambah', async () => {
     await addPaymentBatch(db, 't1', 'p1', 30000)
     expect((await readRaw(txPath('t1')))?.paidAmount?.integerValue).toBe('30000')
+  })
+
+  it('pelunasan tepat sisa diterima; lebih bayar ditolak', async () => {
+    await addPaymentBatch(db, 't1', 'p1', 100000)
+    expect((await readRaw(txPath('t1')))?.paidAmount?.integerValue).toBe('100000')
+    await expectDenied(addPaymentBatch(db, 't1', 'p2', 1))
+    expect(await readRaw(payPath('t1', 'p2'))).toBeNull()
+  })
+
+  it('dua pelunasan dari dua perangkat: yang kedua ditolak, paidAmount tidak melebihi amount', async () => {
+    const deviceB = clientDb(UID)
+    await addPaymentBatch(db, 't1', 'pa', 60000)
+    await expectDenied(addPaymentBatch(deviceB, 't1', 'pb', 60000))
+    expect((await readRaw(txPath('t1')))?.paidAmount?.integerValue).toBe('60000')
+    expect(await readRaw(payPath('t1', 'pb'))).toBeNull()
+  })
+
+  it('tanggal bayar sebelum tanggal transaksi ditolak; sama dengan tanggal transaksi diterima', async () => {
+    await expectDenied(addPaymentBatch(db, 't1', 'early', 1000, 1000, '2026-01-09'))
+    await addPaymentBatch(db, 't1', 'same', 1000, 1000, '2026-01-10')
   })
 
   it('increment yang tidak sama dengan amount ditolak', async () => {

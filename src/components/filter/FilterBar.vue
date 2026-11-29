@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { TransactionFilter } from '../../types'
+import { useBackHandler } from '../../composables/useBackHandler'
 import AppInput from '../ui/AppInput.vue'
 import DateInput from '../ui/DateInput.vue'
 import SelectInput from '../ui/SelectInput.vue'
@@ -12,6 +13,10 @@ const emit = defineEmits<{
 }>()
 
 const open = ref(false)
+useBackHandler(open, () => {
+  open.value = false
+  return true
+})
 
 const typeOptions = [
   { value: 'semua', label: 'Semua jenis' },

@@ -19,7 +19,7 @@ const overdue = computed(
 </script>
 
 <template>
-  <section class="space-y-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+  <section class="space-y-3 rounded-xl bg-white p-4 shadow ring-1 ring-slate-200">
     <div class="flex items-start justify-between gap-2">
       <p class="flex min-w-0 items-center gap-1.5 text-lg font-semibold text-slate-900">
         <span class="truncate">{{ contactName ?? '(kontak terhapus)' }}</span>

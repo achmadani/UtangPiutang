@@ -109,7 +109,7 @@ async function remove(): Promise<void> {
         </div>
       </Teleport>
 
-      <section class="space-y-1 rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+      <section class="space-y-1 rounded-xl bg-white p-4 shadow ring-1 ring-slate-200">
         <p class="flex items-center gap-1.5 text-lg font-semibold">
           {{ contact.name }}<PendingDot v-if="contact.pending" />
         </p>

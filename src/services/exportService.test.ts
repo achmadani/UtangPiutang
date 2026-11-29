@@ -5,13 +5,19 @@ vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => native.
 vi.mock('@capacitor/filesystem', () => ({
   Directory: { Cache: 'CACHE' },
   Encoding: { UTF8: 'utf8' },
-  Filesystem: { writeFile: vi.fn(async () => ({ uri: 'file:///cache/x.csv' })) },
+  Filesystem: {
+    writeFile: vi.fn(async () => ({ uri: 'file:///cache/x.csv' })),
+    readdir: vi.fn(async () => ({
+      files: [{ name: 'utang-piutang-20260101-0000.csv' }, { name: 'lain.csv' }, { name: 'utang-piutang-x.txt' }],
+    })),
+    deleteFile: vi.fn(async () => {}),
+  },
 }))
 vi.mock('@capacitor/share', () => ({ Share: { share: vi.fn(async () => ({})) } }))
 
 import { Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
-import { exportService } from './exportService'
+import { clearExportCache, exportService } from './exportService'
 
 const now = new Date(2026, 10, 29, 9, 5)
 
@@ -46,5 +52,31 @@ describe('exportService', () => {
     await expect(exportService.exportTransactionsCsv([], new Map(), now)).rejects.toMatchObject({
       code: 'export/failed',
     })
+  })
+})
+
+describe('clearExportCache', () => {
+  it('web: no-op', async () => {
+    native.value = false
+    await clearExportCache()
+    expect(Filesystem.readdir).not.toHaveBeenCalled()
+  })
+  it('native: hapus hanya CSV milik app', async () => {
+    native.value = true
+    await clearExportCache()
+    expect(Filesystem.deleteFile).toHaveBeenCalledTimes(1)
+    expect(Filesystem.deleteFile).toHaveBeenCalledWith({ path: 'utang-piutang-20260101-0000.csv', directory: 'CACHE' })
+  })
+  it('native: export menghapus file lama sebelum menulis', async () => {
+    native.value = true
+    await exportService.exportTransactionsCsv([], new Map(), now)
+    expect(vi.mocked(Filesystem.deleteFile).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(Filesystem.writeFile).mock.invocationCallOrder[0]!,
+    )
+  })
+  it('native: error readdir tidak melempar', async () => {
+    native.value = true
+    vi.mocked(Filesystem.readdir).mockRejectedValueOnce(new Error('x'))
+    await expect(clearExportCache()).resolves.toBeUndefined()
   })
 })

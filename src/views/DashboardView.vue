@@ -48,6 +48,13 @@ function addTransaction(): void {
 
       <SummaryCards :summary="summary" />
 
+      <router-link
+        :to="{ name: 'report' }"
+        class="block rounded-xl bg-white p-3 text-center text-sm font-medium text-teal-700 ring-1 ring-slate-200"
+      >
+        Lihat laporan
+      </router-link>
+
       <section class="space-y-2" aria-label="Jatuh tempo">
         <div class="flex items-center justify-between">
           <h2 class="text-base font-semibold text-slate-800">Jatuh tempo</h2>

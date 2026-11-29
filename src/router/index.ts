@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import { authService } from '../services/authService'
 import { contactRoutes } from './routes/contacts'
 import { dashboardRoutes } from './routes/dashboard'
+import { reportRoutes } from './routes/report'
 import { settingsRoutes } from './routes/settings'
 import { transactionListRoutes } from './routes/transactionList'
 import { transactionRoutes } from './routes/transactions'
@@ -19,6 +20,7 @@ const router = createRouter({
     ...transactionListRoutes,
     ...transactionRoutes,
     ...contactRoutes,
+    ...reportRoutes,
     ...settingsRoutes,
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

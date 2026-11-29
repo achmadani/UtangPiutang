@@ -36,7 +36,7 @@ const id = useId()
       :autocomplete="autocomplete"
       :disabled="disabled"
       :aria-invalid="!!error"
-      class="block min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 focus:outline-2 focus:outline-teal-600 disabled:bg-slate-100"
+      class="block min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 focus:outline focus:outline-2 focus:outline-teal-600 disabled:bg-slate-100"
       :class="error ? 'border-red-500' : 'border-slate-300'"
       @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
     />
