@@ -33,7 +33,7 @@ const arcs = computed(() => {
 
 <template>
   <svg viewBox="0 0 100 100" class="mx-auto block w-44 max-w-full" role="img" :aria-label="description">
-    <circle cx="50" cy="50" :r="R" fill="none" stroke="#e2e8f0" stroke-width="16" />
+    <circle cx="50" cy="50" :r="R" fill="none" class="stroke-slate-200 dark:stroke-slate-700" stroke-width="16" />
     <g transform="rotate(-90 50 50)">
       <circle
         v-for="a in arcs"
@@ -48,7 +48,7 @@ const arcs = computed(() => {
         :stroke-dashoffset="a.offset"
       />
     </g>
-    <text x="50" y="49" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">{{ centerLabel }}</text>
-    <text v-if="centerCaption" x="50" y="60" text-anchor="middle" font-size="6" fill="#64748b">{{ centerCaption }}</text>
+    <text x="50" y="49" text-anchor="middle" font-size="9" font-weight="700" class="fill-slate-900 dark:fill-slate-100">{{ centerLabel }}</text>
+    <text v-if="centerCaption" x="50" y="60" text-anchor="middle" font-size="6" class="fill-slate-500 dark:fill-slate-400">{{ centerCaption }}</text>
   </svg>
 </template>

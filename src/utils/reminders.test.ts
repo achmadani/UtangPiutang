@@ -22,7 +22,7 @@ function tx(id: string, over: Partial<Transaction> = {}): Transaction {
 const contacts = new Map<string, Contact>([
   ['c1', { id: 'c1', name: 'Budi', phone: '', note: '', createdAt: new Date(0), updatedAt: new Date(0), pending: false }],
 ])
-const settings: AppSettings = { version: 1, notificationsEnabled: true, reminderHour: 8, dueSoonDays: 7 }
+const settings: AppSettings = { version: 1, notificationsEnabled: true, reminderHour: 8, dueSoonDays: 7, theme: 'system' }
 const now = new Date(2026, 10, 28, 10, 0)
 
 describe('notificationIdFor', () => {

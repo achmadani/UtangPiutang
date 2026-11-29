@@ -7,11 +7,14 @@ import { authService } from './services/authService'
 import { setupAndroidBack } from './router/androidBack'
 import { setupNotificationTap } from './router/notificationTap'
 import { useAuthStore } from './stores/auth'
+import { useSettingsStore } from './stores/settings'
 
 async function bootstrap(): Promise<void> {
   const app = createApp(App)
   const pinia = createPinia()
   app.use(pinia)
+  // Muat tema tersimpan (lokal, tanpa auth) sebelum mount agar tidak berkedip.
+  await useSettingsStore(pinia).load()
   // Daftarkan sedini mungkin agar tap notifikasi saat cold start tidak terlewat; navigasi menunggu router siap.
   setupNotificationTap(router)
   setupAndroidBack(router)

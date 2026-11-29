@@ -5,9 +5,9 @@ defineProps<{ toasts: readonly ToastItem[] }>()
 const emit = defineEmits<{ dismiss: [id: number] }>()
 
 const kindClass: Record<ToastItem['kind'], string> = {
-  success: 'bg-teal-700 text-white',
-  error: 'bg-red-600 text-white',
-  info: 'bg-slate-800 text-white',
+  success: 'bg-teal-700 text-white dark:bg-teal-800',
+  error: 'bg-red-600 text-white dark:bg-red-700',
+  info: 'bg-slate-800 text-white ring-1 ring-slate-700 dark:bg-slate-700 dark:ring-slate-600',
 }
 </script>
 

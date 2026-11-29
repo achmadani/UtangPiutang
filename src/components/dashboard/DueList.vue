@@ -21,11 +21,11 @@ function label(item: DueItem): string {
     <li v-for="item in items" :key="item.transaction.id" class="space-y-1">
       <p
         class="px-1 text-xs font-medium"
-        :class="item.state === 'overdue' ? 'text-red-600' : item.state === 'today' ? 'text-amber-700' : 'text-slate-500'"
+        :class="item.state === 'overdue' ? 'text-red-600 dark:text-red-400' : item.state === 'today' ? 'text-amber-700 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'"
       >
         {{ label(item) }}
       </p>
-      <div :class="item.state === 'overdue' ? 'rounded-xl ring-2 ring-red-300' : ''">
+      <div :class="item.state === 'overdue' ? 'rounded-xl ring-2 ring-red-300 dark:ring-red-800' : ''">
         <TransactionListItem
           :transaction="item.transaction"
           :contact-name="contactsById.get(item.transaction.contactId)?.name"

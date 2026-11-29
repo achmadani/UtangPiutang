@@ -47,18 +47,18 @@ watch(
         alt="Logo Catatan Utang Piutang"
         class="mx-auto size-20 rounded-2xl shadow-md ring-1 ring-teal-600/20"
       />
-      <h1 class="text-2xl font-bold text-slate-900">Catatan Utang Piutang</h1>
-      <p class="text-sm text-slate-600">
+      <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">Catatan Utang Piutang</h1>
+      <p class="text-sm text-slate-600 dark:text-slate-400">
         Catat utang dan piutang Anda, pantau cicilan dan jatuh tempo. Data tersimpan aman di akun Anda dan tetap bisa dipakai tanpa internet.
       </p>
     </header>
 
-    <p v-if="notice" role="status" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{{ notice }}</p>
+    <p v-if="notice" role="status" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/30 dark:text-amber-300">{{ notice }}</p>
 
     <div
       v-if="!configured"
       role="alert"
-      class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+      class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-900/30 dark:text-red-300"
     >
       <p class="font-semibold">Firebase belum dikonfigurasi.</p>
       <p class="mt-1">
@@ -81,7 +81,7 @@ watch(
       >
         Masuk dengan Apple
       </AppButton>
-      <p v-if="auth.error" role="alert" class="text-center text-sm text-red-600">{{ auth.error }}</p>
+      <p v-if="auth.error" role="alert" class="text-center text-sm text-red-600 dark:text-red-400">{{ auth.error }}</p>
     </div>
   </main>
 </template>

@@ -96,9 +96,9 @@ const stats = computed(() => [
       @retry="retry"
     >
       <section aria-label="Ringkasan" class="grid grid-cols-2 gap-2">
-        <div v-for="s in stats" :key="s.label" class="rounded-xl bg-white p-3 ring-1 ring-slate-200">
-          <p class="text-xs text-slate-500">{{ s.label }}</p>
-          <p class="mt-0.5 truncate text-lg font-semibold tabular-nums text-slate-800">{{ s.value }}</p>
+        <div v-for="s in stats" :key="s.label" class="rounded-xl bg-white p-3 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+          <p class="text-xs text-slate-500 dark:text-slate-400">{{ s.label }}</p>
+          <p class="mt-0.5 truncate text-lg font-semibold tabular-nums text-slate-800 dark:text-slate-100">{{ s.value }}</p>
         </div>
       </section>
 
@@ -139,22 +139,22 @@ const stats = computed(() => [
         :empty="overdue.length === 0"
         empty-text="Tidak ada tunggakan lewat jatuh tempo."
       >
-        <ol class="divide-y divide-slate-100">
+        <ol class="divide-y divide-slate-100 dark:divide-slate-800">
           <li v-for="(o, i) in overdue" :key="`${o.type}-${o.contactId}`">
             <button
               type="button"
               class="flex min-h-11 w-full items-center gap-2 py-2 text-left text-sm"
               @click="openContact(o.contactId)"
             >
-              <span class="w-5 shrink-0 text-slate-400">{{ i + 1 }}.</span>
+              <span class="w-5 shrink-0 text-slate-400 dark:text-slate-500">{{ i + 1 }}.</span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-slate-800">{{ o.name }}</span>
-                <span class="block text-xs text-slate-500">
+                <span class="block truncate text-slate-800 dark:text-slate-100">{{ o.name }}</span>
+                <span class="block text-xs text-slate-500 dark:text-slate-400">
                   {{ o.count }} transaksi, sejak {{ formatTanggal(o.oldestDueDate) }}
                 </span>
               </span>
               <TypeBadge :type="o.type" />
-              <span class="shrink-0 font-medium tabular-nums" :class="o.type === 'utang' ? 'text-red-700' : 'text-teal-700'">
+              <span class="shrink-0 font-medium tabular-nums" :class="o.type === 'utang' ? 'text-red-700 dark:text-red-400' : 'text-teal-700 dark:text-teal-400'">
                 {{ formatRupiah(o.total) }}
               </span>
             </button>

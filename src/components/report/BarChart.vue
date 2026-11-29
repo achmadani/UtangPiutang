@@ -56,13 +56,13 @@ const bars = computed(() => {
 <template>
   <svg :viewBox="`0 0 ${W} ${H}`" class="block h-auto w-full" role="img" :aria-label="description">
     <g v-for="t in ticks" :key="t">
-      <line :x1="PAD.left" :x2="W - PAD.right" :y1="y(t)" :y2="y(t)" stroke="#e2e8f0" stroke-width="0.5" />
-      <text :x="PAD.left - 4" :y="y(t) + 3" text-anchor="end" font-size="9" fill="#64748b">{{ formatCompactRupiah(t) }}</text>
+      <line :x1="PAD.left" :x2="W - PAD.right" :y1="y(t)" :y2="y(t)" class="stroke-slate-200 dark:stroke-slate-700" stroke-width="0.5" />
+      <text :x="PAD.left - 4" :y="y(t) + 3" text-anchor="end" font-size="9" class="fill-slate-500 dark:fill-slate-400">{{ formatCompactRupiah(t) }}</text>
     </g>
     <g v-for="b in bars" :key="b.key">
       <rect v-if="b.hA > 0" :x="b.xA" :y="b.yA" :width="b.bw" :height="b.hA" :fill="colorA" />
       <rect v-if="b.hB > 0" :x="b.xB" :y="b.yB" :width="b.bw" :height="b.hB" :fill="colorB" />
-      <text :x="b.cx" :y="H - 7" text-anchor="middle" font-size="9" fill="#475569">{{ b.label }}</text>
+      <text :x="b.cx" :y="H - 7" text-anchor="middle" font-size="9" class="fill-slate-600 dark:fill-slate-400">{{ b.label }}</text>
     </g>
   </svg>
 </template>

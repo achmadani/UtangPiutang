@@ -33,18 +33,18 @@ const chips = computed<Chip[]>(() => {
     <span
       v-for="c in chips"
       :key="c.key"
-      class="inline-flex items-center gap-1 rounded-full bg-teal-50 py-1 pl-2.5 pr-1 text-xs text-teal-800 ring-1 ring-teal-200"
+      class="inline-flex items-center gap-1 rounded-full bg-teal-50 py-1 pl-2.5 pr-1 text-xs text-teal-800 ring-1 ring-teal-200 dark:bg-teal-900/40 dark:text-teal-200 dark:ring-teal-800"
     >
       {{ c.text }}
       <button
         type="button"
-        class="flex size-5 items-center justify-center rounded-full hover:bg-teal-100"
+        class="flex size-5 items-center justify-center rounded-full hover:bg-teal-100 dark:hover:bg-teal-800"
         :aria-label="`Hapus filter ${c.text}`"
         @click="emit('remove', c.patch)"
       >
         ×
       </button>
     </span>
-    <button type="button" class="px-2 text-xs font-medium text-teal-700 underline" @click="emit('reset')">Reset</button>
+    <button type="button" class="px-2 text-xs font-medium text-teal-700 underline dark:text-teal-400" @click="emit('reset')">Reset</button>
   </div>
 </template>

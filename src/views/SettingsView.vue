@@ -5,6 +5,7 @@ import AccountInfo from '../components/settings/AccountInfo.vue'
 import DeleteAccountDialog from '../components/settings/DeleteAccountDialog.vue'
 import ReminderToggle from '../components/settings/ReminderToggle.vue'
 import SettingsSection from '../components/settings/SettingsSection.vue'
+import ThemeSelector from '../components/settings/ThemeSelector.vue'
 import AppButton from '../components/ui/AppButton.vue'
 import { useDeleteAccount } from '../composables/useDeleteAccount'
 import { useLogout } from '../composables/useLogout'
@@ -77,6 +78,10 @@ async function exportCsv(): Promise<void> {
       />
     </SettingsSection>
 
+    <SettingsSection title="Tampilan">
+      <ThemeSelector :model-value="settings.settings.theme" @update:model-value="settings.save({ theme: $event })" />
+    </SettingsSection>
+
     <SettingsSection title="Notifikasi">
       <ReminderToggle
         :model-value="settings.settings.notificationsEnabled"
@@ -87,7 +92,7 @@ async function exportCsv(): Promise<void> {
     </SettingsSection>
 
     <SettingsSection title="Data">
-      <p class="text-sm text-slate-500">Ekspor semua transaksi ke berkas CSV (bisa dibuka di Excel).</p>
+      <p class="text-sm text-slate-500 dark:text-slate-400">Ekspor semua transaksi ke berkas CSV (bisa dibuka di Excel).</p>
       <AppButton
         variant="secondary"
         block
@@ -102,15 +107,15 @@ async function exportCsv(): Promise<void> {
     <AppButton variant="danger" block :loading="loggingOut" @click="logout">Keluar</AppButton>
 
     <SettingsSection title="Zona berbahaya" danger>
-      <p class="text-sm text-slate-600">
+      <p class="text-sm text-slate-600 dark:text-slate-400">
         Menghapus akun akan menghapus permanen seluruh kontak, transaksi, dan pembayaran Anda.
       </p>
       <AppButton variant="secondary" block @click="del.openDialog">
-        <span class="text-red-700">Hapus akun</span>
+        <span class="text-red-700 dark:text-red-400">Hapus akun</span>
       </AppButton>
     </SettingsSection>
 
-    <p class="text-center text-xs text-slate-400">Versi {{ appVersion }}</p>
+    <p class="text-center text-xs text-slate-400 dark:text-slate-500">Versi {{ appVersion }}</p>
 
     <DeleteAccountDialog
       v-model:confirm-text="del.confirmText.value"

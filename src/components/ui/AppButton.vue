@@ -14,10 +14,10 @@ const props = withDefaults(
 
 const classes = computed(() => {
   const variants = {
-    primary: 'bg-teal-700 text-white hover:bg-teal-800 active:bg-teal-900',
-    secondary: 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50',
+    primary: 'bg-teal-700 text-white hover:bg-teal-800 active:bg-teal-900 dark:bg-teal-800 dark:hover:bg-teal-700 dark:active:bg-teal-600',
+    secondary: 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-100 dark:ring-slate-600 dark:hover:bg-slate-800',
     danger: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800',
-    ghost: 'bg-transparent text-teal-700 hover:bg-teal-50',
+    ghost: 'bg-transparent text-teal-700 hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-900/40',
   }
   return [
     'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors',

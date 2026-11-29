@@ -12,7 +12,7 @@ const options: { value: ReportPeriod; label: string }[] = [
 </script>
 
 <template>
-  <div role="radiogroup" aria-label="Periode laporan" class="flex gap-1 rounded-lg bg-slate-200 p-1">
+  <div role="radiogroup" aria-label="Periode laporan" class="flex gap-1 rounded-lg bg-slate-200 p-1 dark:bg-slate-800">
     <button
       v-for="o in options"
       :key="o.value"
@@ -20,7 +20,7 @@ const options: { value: ReportPeriod; label: string }[] = [
       role="radio"
       :aria-checked="modelValue === o.value"
       class="min-h-10 flex-1 rounded-md px-2 text-sm"
-      :class="modelValue === o.value ? 'bg-white font-semibold text-teal-700 shadow-sm' : 'text-slate-600'"
+      :class="modelValue === o.value ? 'bg-white font-semibold text-teal-700 shadow-sm dark:bg-slate-700 dark:text-teal-300 dark:shadow-none' : 'text-slate-600 dark:text-slate-400'"
       @click="emit('update:modelValue', o.value)"
     >
       {{ o.label }}

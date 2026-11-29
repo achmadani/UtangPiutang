@@ -73,7 +73,8 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   function reset(): void {
-    settings.value = { ...DEFAULT_SETTINGS }
+    // Tema per perangkat: tetap dipertahankan saat logout.
+    settings.value = { ...DEFAULT_SETTINGS, theme: settings.value.theme }
     loaded.value = false
   }
 

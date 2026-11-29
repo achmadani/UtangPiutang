@@ -5,10 +5,27 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#0F766E" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Anti-flash: terapkan tema tersimpan secara sinkron sebelum Vue mount.
+      ;(function () {
+        try {
+          var t = localStorage.getItem('theme')
+          var dark =
+            t === 'dark' ||
+            ((t === null || t === 'system') &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          var el = document.documentElement
+          if (dark) el.classList.add('dark')
+          el.style.colorScheme = dark ? 'dark' : 'light'
+        } catch (e) {}
+      })()
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Catatan Utang Piutang</title>
   </head>
-  <body>
+  <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

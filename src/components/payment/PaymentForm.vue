@@ -25,8 +25,8 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <form class="space-y-3 rounded-xl bg-white p-4 shadow ring-1 ring-slate-200" novalidate @submit.prevent="emit('submit')">
-    <h2 class="text-base font-semibold text-slate-900">Tambah pembayaran</h2>
+  <form class="space-y-3 rounded-xl bg-white dark:bg-slate-900 p-4 shadow ring-1 ring-slate-200 dark:ring-slate-700" novalidate @submit.prevent="emit('submit')">
+    <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">Tambah pembayaran</h2>
     <AmountInput
       :model-value="amount"
       label="Nominal"

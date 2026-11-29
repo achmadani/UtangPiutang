@@ -17,7 +17,7 @@ const emit = defineEmits<{ retry: [] }>()
 </script>
 
 <template>
-  <div v-if="status === 'idle' || status === 'loading'" class="py-16 text-center text-sm text-slate-500" role="status">
+  <div v-if="status === 'idle' || status === 'loading'" class="py-16 text-center text-sm text-slate-500 dark:text-slate-400" role="status">
     Memuat…
   </div>
   <EmptyState v-else-if="status === 'error'" title="Gagal memuat data" :description="error?.message">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, normalizeSettings } from './settings'
+import { DEFAULT_SETTINGS, normalizeSettings, normalizeTheme } from './settings'
 
 describe('normalizeSettings', () => {
   it.each([null, undefined, 'x', 42, {}, []])('%j -> default', (v) =>
@@ -18,7 +18,7 @@ describe('normalizeSettings', () => {
   it('mempertahankan nilai valid dan batas', () => {
     expect(
       normalizeSettings({ version: 1, notificationsEnabled: true, reminderHour: 0, dueSoonDays: 30 }),
-    ).toEqual({ version: 1, notificationsEnabled: true, reminderHour: 0, dueSoonDays: 30 })
+    ).toEqual({ version: 1, notificationsEnabled: true, reminderHour: 0, dueSoonDays: 30, theme: 'system' })
     expect(normalizeSettings({ reminderHour: 23, dueSoonDays: 1 })).toMatchObject({
       reminderHour: 23,
       dueSoonDays: 1,
@@ -26,5 +26,13 @@ describe('normalizeSettings', () => {
   })
   it('notificationsEnabled non-boolean -> false', () => {
     expect(normalizeSettings({ notificationsEnabled: 'true' }).notificationsEnabled).toBe(false)
+  })
+  it('theme: nilai valid dipertahankan, tidak valid -> system', () => {
+    expect(normalizeSettings({ theme: 'dark' }).theme).toBe('dark')
+    expect(normalizeSettings({ theme: 'light' }).theme).toBe('light')
+    expect(normalizeSettings({ theme: 'biru' }).theme).toBe('system')
+    expect(normalizeSettings({ theme: 1 }).theme).toBe('system')
+    expect(normalizeSettings({}).theme).toBe('system')
+    expect(normalizeTheme(null)).toBe('system')
   })
 })

@@ -1,6 +1,6 @@
 import { Preferences } from '@capacitor/preferences'
 import type { AppSettings } from '../types'
-import { DEFAULT_SETTINGS, SETTINGS_KEY, normalizeSettings } from '../utils/settings'
+import { DEFAULT_SETTINGS, SETTINGS_KEY, THEME_STORAGE_KEY, normalizeSettings } from '../utils/settings'
 
 /** @capacitor/preferences, key SETTINGS_KEY, nilai JSON. Lokal per perangkat (tidak ke Firestore). */
 export interface SettingsService {
@@ -23,9 +23,21 @@ export const settingsService: SettingsService = {
     }
   },
   async save(settings) {
-    await Preferences.set({ key: SETTINGS_KEY, value: JSON.stringify(normalizeSettings(settings)) })
+    const normalized = normalizeSettings(settings)
+    // Salinan sinkron untuk script anti-flash (Preferences native tidak sinkron dari JS).
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, normalized.theme)
+    } catch {
+      /* storage tidak tersedia: abaikan */
+    }
+    await Preferences.set({ key: SETTINGS_KEY, value: JSON.stringify(normalized) })
   },
   async clear() {
+    try {
+      localStorage.removeItem(THEME_STORAGE_KEY)
+    } catch {
+      /* abaikan */
+    }
     await Preferences.remove({ key: SETTINGS_KEY })
   },
 }

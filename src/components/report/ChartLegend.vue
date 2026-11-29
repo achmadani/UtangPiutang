@@ -17,7 +17,7 @@ const emit = defineEmits<{ select: [key: string] }>()
 </script>
 
 <template>
-  <ul class="divide-y divide-slate-100">
+  <ul class="divide-y divide-slate-100 dark:divide-slate-800">
     <li v-for="item in items" :key="item.key">
       <component
         :is="item.selectable ? 'button' : 'div'"
@@ -26,9 +26,9 @@ const emit = defineEmits<{ select: [key: string] }>()
         @click="item.selectable && emit('select', item.key)"
       >
         <span class="size-3 shrink-0 rounded-sm" :style="{ backgroundColor: item.color }" aria-hidden="true"></span>
-        <span class="min-w-0 flex-1 truncate text-slate-800">{{ item.label }}</span>
-        <span v-if="item.value != null" class="shrink-0 tabular-nums text-slate-700">{{ formatRupiah(item.value) }}</span>
-        <span v-if="item.percent != null" class="w-10 shrink-0 text-right tabular-nums text-slate-500">{{ item.percent }}%</span>
+        <span class="min-w-0 flex-1 truncate text-slate-800 dark:text-slate-100">{{ item.label }}</span>
+        <span v-if="item.value != null" class="shrink-0 tabular-nums text-slate-700 dark:text-slate-200">{{ formatRupiah(item.value) }}</span>
+        <span v-if="item.percent != null" class="w-10 shrink-0 text-right tabular-nums text-slate-500 dark:text-slate-400">{{ item.percent }}%</span>
       </component>
     </li>
   </ul>

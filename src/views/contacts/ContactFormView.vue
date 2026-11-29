@@ -32,7 +32,7 @@ watch(
 <template>
   <ListState v-if="isEdit && !existing" :status="notFound ? 'ready' : contacts.status" :error="contacts.error" empty empty-title="Data tidak ditemukan" @retry="contacts.retry()">
     <template #empty>
-      <button type="button" class="text-sm font-semibold text-teal-700" @click="cancel">Kembali</button>
+      <button type="button" class="text-sm font-semibold text-teal-700 dark:text-teal-400" @click="cancel">Kembali</button>
     </template>
   </ListState>
   <ContactForm

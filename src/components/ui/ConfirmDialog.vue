@@ -84,10 +84,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         ref="dialog"
         role="alertdialog"
         aria-modal="true"
-        class="w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 shadow-xl"
+        class="w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900"
       >
-        <h2 class="text-lg font-semibold text-slate-900">{{ title }}</h2>
-        <p v-if="message" class="text-sm text-slate-600">{{ message }}</p>
+        <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">{{ title }}</h2>
+        <p v-if="message" class="text-sm text-slate-600 dark:text-slate-400">{{ message }}</p>
         <slot />
         <div class="flex justify-end gap-2">
           <AppButton variant="secondary" data-cancel :disabled="loading" @click="emit('cancel')">

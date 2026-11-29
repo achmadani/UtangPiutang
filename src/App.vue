@@ -10,6 +10,7 @@ import { useConfirm } from './composables/useConfirm'
 import { useHeaderTitle } from './composables/useHeaderTitle'
 import { useReminderSync } from './composables/useReminderSync'
 import { useSessionData } from './composables/useSessionData'
+import { useTheme } from './composables/useTheme'
 import { useToast } from './composables/useToast'
 import { useAuthStore } from './stores/auth'
 import { useSyncStore } from './stores/sync'
@@ -22,6 +23,7 @@ const { toasts, dismiss } = useToast()
 const { title: titleOverride } = useHeaderTitle()
 const { state: confirmState, accept, cancel } = useConfirm()
 
+useTheme()
 useSessionData()
 useReminderSync()
 
@@ -52,7 +54,7 @@ function goBack(): void {
 </script>
 
 <template>
-  <div class="min-h-dvh bg-slate-50 text-slate-900">
+  <div class="min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
     <template v-if="showChrome">
       <AppHeader :title="titleOverride ?? String(route.meta.title ?? 'Utang Piutang')" :show-back="showBack" @back="goBack" />
       <SyncBanner :message="sync.banner" :offline="!sync.online" />

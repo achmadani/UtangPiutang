@@ -17,7 +17,7 @@ const posisi = computed(() => {
   <section class="space-y-3" aria-label="Ringkasan">
     <div
       class="rounded-2xl p-4 text-white shadow"
-      :class="saldo < 0 ? 'bg-red-600' : 'bg-emerald-700'"
+      :class="saldo < 0 ? 'bg-red-600 dark:bg-red-800' : 'bg-emerald-700 dark:bg-emerald-800'"
       data-testid="saldo-card"
     >
       <p class="text-sm opacity-90">{{ posisi }}</p>
@@ -31,15 +31,15 @@ const posisi = computed(() => {
       </p>
     </div>
     <div class="grid grid-cols-2 gap-3">
-      <div class="rounded-xl bg-white p-3 shadow ring-1 ring-slate-200" data-testid="utang-card">
-        <p class="text-xs text-slate-500">Total Utang</p>
+      <div class="rounded-xl bg-white p-3 shadow ring-1 ring-slate-200 dark:bg-slate-900 dark:shadow-none dark:ring-slate-700" data-testid="utang-card">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Total Utang</p>
         <p class="font-semibold"><MoneyText :amount="summary.totalUtang" tone="utang" /></p>
-        <p class="text-xs text-slate-500">{{ summary.activeUtangCount }} transaksi aktif</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">{{ summary.activeUtangCount }} transaksi aktif</p>
       </div>
-      <div class="rounded-xl bg-white p-3 shadow ring-1 ring-slate-200" data-testid="piutang-card">
-        <p class="text-xs text-slate-500">Total Piutang</p>
+      <div class="rounded-xl bg-white p-3 shadow ring-1 ring-slate-200 dark:bg-slate-900 dark:shadow-none dark:ring-slate-700" data-testid="piutang-card">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Total Piutang</p>
         <p class="font-semibold"><MoneyText :amount="summary.totalPiutang" tone="piutang" /></p>
-        <p class="text-xs text-slate-500">{{ summary.activePiutangCount }} transaksi aktif</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">{{ summary.activePiutangCount }} transaksi aktif</p>
       </div>
     </div>
   </section>

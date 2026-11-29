@@ -51,11 +51,11 @@ function onKeydown(event: KeyboardEvent): void {
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="delete-account-title"
-        class="w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 shadow-xl"
+        class="w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900"
         @submit.prevent="canConfirm && emit('confirm')"
       >
-        <h2 id="delete-account-title" class="text-lg font-semibold text-red-700">Hapus akun</h2>
-        <div class="space-y-2 text-sm text-slate-600">
+        <h2 id="delete-account-title" class="text-lg font-semibold text-red-700 dark:text-red-400">Hapus akun</h2>
+        <div class="space-y-2 text-sm text-slate-600 dark:text-slate-400">
           <p>
             Akun dan <strong>semua data</strong> (kontak, transaksi, dan pembayaran) akan dihapus
             permanen dan tidak bisa dikembalikan.
@@ -70,14 +70,14 @@ function onKeydown(event: KeyboardEvent): void {
           :disabled="running"
           @update:model-value="emit('update:confirmText', $event)"
         />
-        <p v-if="running" class="flex items-center gap-2 text-sm text-slate-700" role="status">
+        <p v-if="running" class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200" role="status">
           <svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" class="opacity-25" />
             <path d="M4 12a8 8 0 0 1 8-8" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
           </svg>
           {{ stepLabel }}
         </p>
-        <p v-if="error" class="text-sm text-red-600" role="alert">{{ error }}</p>
+        <p v-if="error" class="text-sm text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
         <div class="flex justify-end gap-2">
           <AppButton variant="secondary" :disabled="running" @click="emit('close')">Batal</AppButton>
           <AppButton type="submit" variant="danger" :loading="running" :disabled="!canConfirm">

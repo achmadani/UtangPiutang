@@ -14,7 +14,7 @@ defineProps<{ activeName: string | null }>()
 
 <template>
   <nav
-    class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white"
+    class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
     style="padding-bottom: env(safe-area-inset-bottom)"
     aria-label="Navigasi utama"
   >
@@ -24,7 +24,7 @@ defineProps<{ activeName: string | null }>()
           :to="{ name: item.name }"
           replace
           class="flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] leading-tight"
-          :class="activeName === item.name ? 'font-semibold text-teal-700' : 'text-slate-500'"
+          :class="activeName === item.name ? 'font-semibold text-teal-700 dark:text-teal-400' : 'text-slate-500 dark:text-slate-400'"
         >
           <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" :d="item.icon" />

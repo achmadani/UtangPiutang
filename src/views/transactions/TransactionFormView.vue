@@ -159,7 +159,7 @@ function submit(): void {
         <button
           v-if="isEdit"
           type="button"
-          class="min-h-11 w-full rounded-lg border border-red-600 bg-white px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+          class="min-h-11 w-full rounded-lg border border-red-600 bg-white dark:bg-slate-900 px-4 py-2 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 disabled:cursor-not-allowed disabled:opacity-60"
           :disabled="deleting || saving"
           @click="removeTransaction"
         >

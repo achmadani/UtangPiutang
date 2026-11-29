@@ -61,8 +61,8 @@ function addTransaction(): void {
       <ResultSummary :count="results.length" :total-remaining="totalRemaining" />
 
       <div v-if="noMatch" class="py-10 text-center" data-testid="no-match">
-        <h2 class="text-base font-semibold text-slate-800">Tidak ada transaksi yang cocok</h2>
-        <p class="mt-1 text-sm text-slate-500">Coba ubah kata kunci atau filter.</p>
+        <h2 class="text-base font-semibold text-slate-800 dark:text-slate-100">Tidak ada transaksi yang cocok</h2>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Coba ubah kata kunci atau filter.</p>
         <AppButton class="mt-3" variant="secondary" @click="reset">Reset filter</AppButton>
       </div>
       <ul v-else class="space-y-2">

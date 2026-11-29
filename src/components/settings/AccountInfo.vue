@@ -18,14 +18,14 @@ const initial = computed(() => (props.name.trim()[0] ?? '?').toUpperCase())
     />
     <div
       v-else
-      class="flex size-12 items-center justify-center rounded-full bg-teal-100 text-lg font-semibold text-teal-800"
+      class="flex size-12 items-center justify-center rounded-full bg-teal-100 text-lg font-semibold text-teal-800 dark:bg-teal-900/40 dark:text-teal-400"
       aria-hidden="true"
     >
       {{ initial }}
     </div>
     <div class="min-w-0">
-      <p class="truncate font-semibold text-slate-800">{{ name }}</p>
-      <p v-if="email" class="truncate text-sm text-slate-500">{{ email }}</p>
+      <p class="truncate font-semibold text-slate-800 dark:text-slate-100">{{ name }}</p>
+      <p v-if="email" class="truncate text-sm text-slate-500 dark:text-slate-400">{{ email }}</p>
     </div>
   </div>
 </template>

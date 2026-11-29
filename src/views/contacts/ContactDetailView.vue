@@ -104,19 +104,19 @@ async function remove(): Promise<void> {
     <div v-else-if="contact" class="space-y-4 p-4">
       <Teleport to="#header-actions">
         <div class="flex items-center">
-          <button type="button" class="min-h-11 px-3 text-sm font-semibold text-teal-700" @click="edit">Ubah</button>
-          <button type="button" class="min-h-11 px-3 text-sm font-semibold text-red-600" @click="remove">Hapus</button>
+          <button type="button" class="min-h-11 px-3 text-sm font-semibold text-teal-700 dark:text-teal-400" @click="edit">Ubah</button>
+          <button type="button" class="min-h-11 px-3 text-sm font-semibold text-red-600 dark:text-red-400" @click="remove">Hapus</button>
         </div>
       </Teleport>
 
-      <section class="space-y-1 rounded-xl bg-white p-4 shadow ring-1 ring-slate-200">
-        <p class="flex items-center gap-1.5 text-lg font-semibold">
+      <section class="space-y-1 rounded-xl bg-white dark:bg-slate-900 p-4 shadow ring-1 ring-slate-200 dark:ring-slate-700">
+        <p class="flex items-center gap-1.5 text-lg font-semibold text-slate-900 dark:text-slate-100">
           {{ contact.name }}<PendingDot v-if="contact.pending" />
         </p>
         <p v-if="contact.phone" class="text-sm">
-          <a :href="telHref" class="text-teal-700 underline">{{ contact.phone }}</a>
+          <a :href="telHref" class="text-teal-700 dark:text-teal-400 underline">{{ contact.phone }}</a>
         </p>
-        <p v-if="contact.note" class="whitespace-pre-line text-sm text-slate-600">{{ contact.note }}</p>
+        <p v-if="contact.note" class="whitespace-pre-line text-sm text-slate-600 dark:text-slate-400">{{ contact.note }}</p>
       </section>
 
       <ContactSummaryCard :balance="balance" />
@@ -124,8 +124,8 @@ async function remove(): Promise<void> {
       <AppButton block @click="addTransaction">Tambah transaksi</AppButton>
 
       <section class="space-y-2">
-        <h2 class="text-sm font-semibold text-slate-700">Riwayat transaksi</h2>
-        <p v-if="history.length === 0" class="text-sm text-slate-500">Belum ada transaksi dengan kontak ini.</p>
+        <h2 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Riwayat transaksi</h2>
+        <p v-if="history.length === 0" class="text-sm text-slate-500 dark:text-slate-400">Belum ada transaksi dengan kontak ini.</p>
         <ul v-else class="space-y-2">
           <li v-for="t in history" :key="t.id">
             <TransactionListItem :transaction="t" :contact-name="contact.name" @select="openTransaction" />

@@ -5,7 +5,7 @@ const emit = defineEmits<{ back: [] }>()
 
 <template>
   <header
-    class="sticky top-0 z-30 flex items-center gap-2 bg-teal-700 px-4 pb-3 text-white"
+    class="sticky top-0 z-30 flex items-center gap-2 bg-teal-700 px-4 dark:bg-teal-800 pb-3 text-white"
     style="padding-top: calc(env(safe-area-inset-top) + 0.75rem)"
   >
     <button

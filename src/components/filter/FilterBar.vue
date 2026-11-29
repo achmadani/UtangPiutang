@@ -54,7 +54,7 @@ const sortOptions = [
       </div>
       <button
         type="button"
-        class="min-h-11 shrink-0 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700"
+        class="min-h-11 shrink-0 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
         :aria-expanded="open"
         @click="open = !open"
       >
@@ -62,7 +62,7 @@ const sortOptions = [
       </button>
     </div>
 
-    <div v-show="open" class="space-y-3 rounded-xl bg-white p-3 ring-1 ring-slate-200">
+    <div v-show="open" class="space-y-3 rounded-xl bg-white p-3 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
       <div class="grid grid-cols-2 gap-3">
         <SelectInput
           label="Jenis"
