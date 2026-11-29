@@ -81,3 +81,7 @@ Detail arsitektur dan aturan data: `docs/architecture.md`.
 - `*.p8` (private key Apple)
 
 Simpan keystore dan `.p8` di luar repo (mis. `~/Secure/utangpiutang/`).
+
+## Versi web
+
+Live di https://piutang.sinau.biz.id (server `lenovo`, nginx + Cloudflare Tunnel). Deploy: `scripts/deploy-web.sh` — rollback: `scripts/deploy-web.sh --rollback`. Panduan lengkap: [docs/web-maintenance.md](docs/web-maintenance.md).
