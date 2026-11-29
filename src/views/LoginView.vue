@@ -41,10 +41,12 @@ watch(
     class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-6"
     style="padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom)"
   >
-    <header class="space-y-2 text-center">
-      <div class="mx-auto flex size-16 items-center justify-center rounded-2xl bg-teal-700 text-2xl font-bold text-white">
-        Rp
-      </div>
+    <header class="space-y-3 text-center">
+      <img
+        src="/favicon.svg"
+        alt="Logo Catatan Utang Piutang"
+        class="mx-auto size-20 rounded-2xl shadow-md ring-1 ring-teal-600/20"
+      />
       <h1 class="text-2xl font-bold text-slate-900">Catatan Utang Piutang</h1>
       <p class="text-sm text-slate-600">
         Catat utang dan piutang Anda, pantau cicilan dan jatuh tempo. Data tersimpan aman di akun Anda dan tetap bisa dipakai tanpa internet.

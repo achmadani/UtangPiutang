@@ -57,7 +57,7 @@ Sudah benar (tidak perlu diubah): `git ls-files` bersih dari `google-services.js
 
 9. **[kritis — iOS] Sign in with Apple (Guideline 4.8)** masih nonaktif. Butuh Apple Developer Program berbayar. Ikuti `docs/release.md` §2.2 + `docs/firebase-setup.md` §8 (Services ID, Key `.p8`, Team ID di Firebase), uji hapus akun + revoke Apple di perangkat nyata. Tanpa ini jangan submit ke App Store (Android tidak terdampak).
 
-10. **[penting] Ikon & splash masih default Capacitor** (logo X biru) — `ios/App/App/Assets.xcassets/AppIcon.appiconset/`, `android/app/src/main/res/mipmap-*/`, `drawable*/splash.png`. Siapkan `icon.png` 1024×1024 (tanpa transparansi untuk iOS), `icon-foreground.png` (adaptive Android), `splash.png` 2732×2732; agent lalu bisa generate dengan `npx @capacitor/assets generate`. `ic_stat_notify.xml` juga placeholder (monokrom putih, transparan).
+10. **[SELESAI]** **[penting] Ikon & splash custom profesional**: aset master 1024×1024 (`assets/icon.png` RGB tanpa alpha untuk iOS App Store, `assets/icon-foreground.png` adaptive Android di safe-zone), splash universal 2732×2732 (`assets/splash.png`) + varian portrait dan landscape lengkap Android (`drawable-port-*`, `drawable-land-*`), `ic_stat_notify.xml` vektor monokrom final, favicon SVG/PNG web, serta `ic_launcher_background` `#042F2E`.
 
 11. **[penting] OAuth consent screen Google** (Google Cloud Console > APIs & Services > OAuth consent screen): status harus **In production**, bukan *Testing* (mode Testing hanya mengizinkan test users & sesi kedaluwarsa 7 hari). Isi nama app, email dukungan, URL kebijakan privasi.
 
@@ -81,7 +81,7 @@ Sudah benar (tidak perlu diubah): `git ls-files` bersih dari `google-services.js
 
 20. **[developer]** **[minor] `npm audit`**: tambah `"overrides": { "@grpc/grpc-js": "^1.13.6" }` di `package.json` untuk membersihkan laporan (tidak memengaruhi bundle). Jangan `npm audit fix --force`.
 
-21. **[minor] Notifikasi iOS** menampilkan nama kontak + nominal (`src/utils/reminders.ts:65`); di iOS pratinjau lock screen tergantung setelan user. Opsi: body generik ("Ada transaksi jatuh tempo besok") dengan detail setelah dibuka.
+21. **[minor] Notifikasi iOS** menampilkan nama kontak + nominal (`src/utils/reminders.ts:65`); di iOS pratinjau lock screen tergantung setelan user. Opsi: body generik ("Ada transaksi jatuh tempo besok") dengan detail setelah dibuka. **[DIPUTUSKAN user: tetap nama & nominal]**
 
 22. **[SELESAI rules; klien → developer, WAJIB sebelum deploy rules]** **[minor] Rules payment**: `date` payment tidak dicek `>= transaksi.date` (`firestore.rules:117-123`); bisa ditambah `d.date >= get(txPath()).data.date`. Hanya memengaruhi data user sendiri.
 

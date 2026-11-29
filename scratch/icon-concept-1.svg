@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Background Gradients -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#022c2a" />
+      <stop offset="40%" stop-color="#064e4b" />
+      <stop offset="75%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#14b8a6" />
+    </linearGradient>
+
+    <radialGradient id="radialGlow" cx="50%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.35" />
+      <stop offset="50%" stop-color="#0f766e" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.4" />
+    </radialGradient>
+
+    <!-- Center Card / Shield Gradient -->
+    <linearGradient id="cardGrad" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#134e4a" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#042f2e" stop-opacity="0.98" />
+    </linearGradient>
+
+    <!-- Border highlight -->
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5eead4" stop-opacity="0.6" />
+      <stop offset="50%" stop-color="#14b8a6" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#0f766e" stop-opacity="0.4" />
+    </linearGradient>
+
+    <!-- Emerald Flow Gradient (Piutang / Receivable / Growth) -->
+    <linearGradient id="emeraldFlow" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="50%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#6ee7b7" />
+    </linearGradient>
+
+    <!-- Amber Flow Gradient (Utang / Settlement / Value) -->
+    <linearGradient id="amberFlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f59e0b" />
+      <stop offset="60%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#fef08a" />
+    </linearGradient>
+
+    <!-- Rp Text Gradient -->
+    <linearGradient id="textGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#ccfbf1" />
+    </linearGradient>
+
+    <!-- Gold Accent Gradient -->
+    <linearGradient id="coinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="40%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#b45309" />
+    </linearGradient>
+
+    <!-- Drop Shadows and Filters -->
+    <filter id="shadowLg" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="24" stdDeviation="32" flood-color="#011b19" flood-opacity="0.65" />
+    </filter>
+
+    <filter id="glowSubtle" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="16" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+
+    <filter id="flowGlowEmerald" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#10b981" flood-opacity="0.5" />
+    </filter>
+
+    <filter id="flowGlowAmber" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#f59e0b" flood-opacity="0.5" />
+    </filter>
+
+    <!-- Clip Path for rounded corners if needed -->
+    <clipPath id="squircleClip">
+      <rect x="0" y="0" width="1024" height="1024" rx="224" />
+    </clipPath>
+  </defs>
+
+  <!-- Full canvas background (for iOS 1024x1024 without alpha) -->
+  <rect width="1024" height="1024" fill="url(#bgGrad)" />
+  <rect width="1024" height="1024" fill="url(#radialGlow)" />
+
+  <!-- Subtle modern background geometric lines/grid pattern -->
+  <g opacity="0.07" stroke="#ffffff" stroke-width="2" fill="none">
+    <circle cx="512" cy="512" r="420" stroke-dasharray="8 12" />
+    <circle cx="512" cy="512" r="340" />
+    <circle cx="512" cy="512" r="260" stroke-dasharray="4 8" />
+  </g>
+
+  <!-- Main Central Medallion / Elevated Badge -->
+  <g filter="url(#shadowLg)">
+    <!-- Base Rounded Squircle Plate -->
+    <rect x="192" y="192" width="640" height="640" rx="160" fill="url(#cardGrad)" stroke="url(#borderGrad)" stroke-width="4" />
+
+    <!-- Subtle inner glass highlight line at top -->
+    <path d="M 230 220 L 794 220" stroke="#ffffff" stroke-opacity="0.15" stroke-width="2" stroke-linecap="round" />
+
+    <!-- Reciprocal Flow Loops: Utang & Piutang Cycle -->
+    <!-- Emerald Flow: Lower-Left to Upper-Right (Inflow / Piutang) -->
+    <g filter="url(#flowGlowEmerald)">
+      <path d="M 320 620 C 260 520 280 370 390 290 C 450 250 540 250 610 280" 
+            fill="none" stroke="url(#emeraldFlow)" stroke-width="36" stroke-linecap="round" />
+      <!-- Arrow tip for Emerald Flow -->
+      <polygon points="630,285 575,255 585,315" fill="#6ee7b7" />
+    </g>
+
+    <!-- Amber Flow: Upper-Right to Lower-Left (Outflow / Repayment / Utang) -->
+    <g filter="url(#flowGlowAmber)">
+      <path d="M 704 404 C 764 504 744 654 634 734 C 574 774 484 774 414 744" 
+            fill="none" stroke="url(#amberFlow)" stroke-width="36" stroke-linecap="round" />
+      <!-- Arrow tip for Amber Flow -->
+      <polygon points="394,739 449,769 439,709" fill="#fef08a" />
+    </g>
+
+    <!-- Center Luminous Coin / Core Badge -->
+    <circle cx="512" cy="512" r="160" fill="#042f2e" stroke="url(#borderGrad)" stroke-width="3" />
+    <circle cx="512" cy="512" r="148" fill="url(#bgGrad)" opacity="0.8" />
+    
+    <!-- Inner ambient coin rim -->
+    <circle cx="512" cy="512" r="136" fill="none" stroke="#2dd4bf" stroke-width="1.5" stroke-opacity="0.4" stroke-dasharray="6 6" />
+
+    <!-- Central Monogram: Stylized Rp with modern typography -->
+    <g id="rpMonogram" transform="translate(512, 512)">
+      <!-- Letter 'R' and 'p' crafted with bold geometric precision -->
+      <text x="-12" y="38" 
+            font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif" 
+            font-size="140" 
+            font-weight="900" 
+            fill="url(#textGrad)" 
+            text-anchor="middle" 
+            letter-spacing="-4">Rp</text>
+    </g>
+
+    <!-- Mini Indicator Dots: Green (Piutang) & Amber (Utang) -->
+    <circle cx="340" cy="330" r="14" fill="#34d399" filter="url(#glowSubtle)" />
+    <circle cx="684" cy="694" r="14" fill="#fbbf24" filter="url(#glowSubtle)" />
+  </g>
+</svg>
