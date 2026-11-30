@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0F766E" />
+  <title>Unduh Utang Piutang</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <style>
+    :root {
+      --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+      --border: #e2e8f0; --brand: #0f766e; --brand-text: #ffffff; --soft: #f0fdfa;
+      --warn-bg: #fffbeb; --warn-text: #92400e; --warn-border: #fde68a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a; --card: #1e293b; --text: #f1f5f9; --muted: #94a3b8;
+        --border: #334155; --brand: #14b8a6; --brand-text: #042f2e; --soft: #134e4a;
+        --warn-bg: #422006; --warn-text: #fde68a; --warn-border: #854d0e;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    header img { width: 48px; height: 48px; border-radius: 12px; }
+    h1 { font-size: 22px; margin: 0; }
+    h2 { font-size: 17px; margin: 32px 0 12px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .card h3 { margin: 0 0 4px; font-size: 16px; }
+    .ver { font-size: 24px; font-weight: 700; margin: 4px 0; }
+    .btn {
+      display: inline-block; margin-top: 12px; padding: 10px 16px; border-radius: 10px;
+      background: var(--brand); color: var(--brand-text); text-decoration: none; font-weight: 600;
+    }
+    .hash { font-family: ui-monospace, Menlo, monospace; font-size: 11px; word-break: break-all; color: var(--muted); }
+    .notes { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
+    .note-box {
+      background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border);
+      border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-top: 12px;
+    }
+    details { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin-bottom: 8px; }
+    summary { cursor: pointer; font-weight: 600; }
+    details ol { margin: 8px 0 0; padding-left: 20px; }
+    .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    tr:last-child td { border-bottom: 0; }
+    td a { color: var(--brand); font-weight: 600; }
+    .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; background: var(--soft); }
+    .empty { color: var(--muted); }
+    footer { margin-top: 32px; font-size: 13px; }
+    footer a { color: var(--brand); }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/apple-touch-icon.png" alt="" />
+    <div>
+      <h1>Utang Piutang</h1>
+      <div class="muted">Unduh aplikasi Android &amp; iOS</div>
+    </div>
+  </header>
+
+  <h2>Versi terbaru</h2>
+  <div class="grid" id="latest"><div class="card empty">Memuat…</div></div>
+
+  <h2>Cara pasang</h2>
+  <details>
+    <summary>Android (APK)</summary>
+    <ol>
+      <li>Unduh file <b>.apk</b> di atas dari HP Android.</li>
+      <li>Buka file dari notifikasi unduhan atau aplikasi File.</li>
+      <li>Jika diminta, izinkan <i>Instal aplikasi tidak dikenal</i> untuk browser/File.</li>
+      <li>Untuk update, pasang APK versi baru di atas yang lama — data tetap aman (tersimpan di akun Google).</li>
+    </ol>
+  </details>
+  <details>
+    <summary>iOS (IPA)</summary>
+    <ol>
+      <li>IPA ini <b>belum ditandatangani</b> (tanpa Apple Developer Program), jadi tidak bisa dipasang langsung dari Safari.</li>
+      <li>Pasang lewat komputer dengan <b>Sideloadly</b> atau <b>AltStore</b> memakai Apple ID Anda.</li>
+      <li>Di iPhone: Pengaturan → Umum → VPN &amp; Manajemen Perangkat → percayai Apple ID tersebut.</li>
+      <li>Dengan Apple ID gratis, aplikasi perlu ditandatangani ulang setiap 7 hari.</li>
+    </ol>
+  </details>
+
+  <h2>Riwayat build</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Versi</th><th>Platform</th><th>Tanggal</th><th>Ukuran</th><th></th></tr></thead>
+      <tbody id="history"><tr><td colspan="5" class="empty">Memuat…</td></tr></tbody>
+    </table>
+  </div>
+
+  <footer class="muted">
+    Bisa juga dipakai langsung di browser: <a href="/">piutang.sinau.biz.id</a>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var PLATFORM = { android: 'Android', ios: 'iOS' };
+
+  function el(tag, attrs, children) {
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === 'text') e.textContent = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  function size(n) { return (n / 1048576).toFixed(1) + ' MB'; }
+  function date(s) {
+    return new Date(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function renderLatest(builds, changelog) {
+    var box = document.getElementById('latest');
+    box.innerHTML = '';
+    ['android', 'ios'].forEach(function (p) {
+      var b = builds.filter(function (x) { return x.platform === p; })[0];
+      if (!b) {
+        box.appendChild(el('div', { class: 'card' }, [
+          el('h3', { text: PLATFORM[p] }),
+          el('div', { class: 'empty', text: 'Belum tersedia.' })
+        ]));
+        return;
+      }
+      var notes = changelog[b.version] || [];
+      box.appendChild(el('div', { class: 'card' }, [
+        el('h3', { text: PLATFORM[p] }),
+        el('div', { class: 'ver', text: 'v' + b.version }),
+        el('div', { class: 'muted', text: date(b.date) + ' · ' + size(b.size) }),
+        notes.length ? el('ul', { class: 'notes' }, notes.map(function (n) { return el('li', { text: n }); })) : null,
+        el('a', { class: 'btn', href: b.file, download: '', text: 'Unduh .' + (p === 'android' ? 'apk' : 'ipa') }),
+        b.unsigned ? el('div', { class: 'note-box', text: 'IPA belum ditandatangani — pasang lewat Sideloadly/AltStore (lihat Cara pasang).' }) : null,
+        el('div', { class: 'hash', text: 'SHA-256: ' + b.sha256, style: 'margin-top:10px' })
+      ]));
+    });
+  }
+
+  function renderHistory(builds) {
+    var body = document.getElementById('history');
+    body.innerHTML = '';
+    if (!builds.length) {
+      body.appendChild(el('tr', null, [el('td', { colspan: '5', class: 'empty', text: 'Belum ada build.' })]));
+      return;
+    }
+    builds.forEach(function (b) {
+      body.appendChild(el('tr', null, [
+        el('td', { text: 'v' + b.version }),
+        el('td', null, [el('span', { class: 'tag', text: PLATFORM[b.platform] + (b.unsigned ? ' (unsigned)' : '') })]),
+        el('td', { text: date(b.date) }),
+        el('td', { text: size(b.size) }),
+        el('td', null, [el('a', { href: b.file, download: '', title: 'SHA-256: ' + b.sha256, text: 'Unduh' })])
+      ]));
+    });
+  }
+
+  function getJSON(url) {
+    return fetch(url, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error(url + ' ' + r.status);
+      return r.json();
+    });
+  }
+
+  Promise.all([getJSON('manifest.json'), getJSON('changelog.json').catch(function () { return {}; })])
+    .then(function (res) {
+      renderLatest(res[0].builds, res[1]);
+      renderHistory(res[0].builds);
+    })
+    .catch(function () {
+      document.getElementById('latest').innerHTML = '<div class="card empty">Gagal memuat daftar build. Coba muat ulang.</div>';
+      document.getElementById('history').innerHTML = '';
+    });
+})();
+</script>
+</body>
+</html>

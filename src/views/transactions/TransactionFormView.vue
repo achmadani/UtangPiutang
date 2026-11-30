@@ -151,7 +151,7 @@ function submit(): void {
           :min="dueMin"
           :error="errors.dueDate"
         />
-        <AppInput v-model="form.note" label="Keterangan" :maxlength="500" :error="errors.note" />
+        <AppInput v-model="form.note" label="Keterangan" :rows="3" :maxlength="500" :error="errors.note" />
         <div class="flex gap-2">
           <AppButton variant="secondary" class="flex-1" @click="goBack">Batal</AppButton>
           <AppButton type="submit" class="flex-1" :loading="saving">Simpan</AppButton>

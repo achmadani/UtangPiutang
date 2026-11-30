@@ -14,6 +14,7 @@ Versi web aplikasi Catatan Utang Piutang (build Vite statis, SPA dengan hash rou
 | Log nginx | `/var/log/nginx/piutang.access.log`, `/var/log/nginx/piutang.error.log` |
 | Tunnel | cloudflared service `cloudflared`, config `/etc/cloudflared/config.yml`, tunnel ID `87e49a8e-fbc7-4662-9f95-b23ed5fa0541` |
 | DNS | CNAME `piutang.sinau.biz.id` → tunnel (dibuat via `cloudflared tunnel route dns`) |
+| Halaman unduh | https://piutang.sinau.biz.id/download/ → `/home/yayan/piutang/downloads` |
 | Backend data | Firebase Auth + Firestore (bukan di server ini) |
 
 Alur request: Browser → Cloudflare (HTTPS) → tunnel → `http://127.0.0.1:80` dengan `Host: piutang.sinau.biz.id` → nginx → file statis di `current/`.
@@ -23,9 +24,14 @@ Alur request: Browser → Cloudflare (HTTPS) → tunnel → `http://127.0.0.1:80
 ```
 /home/yayan/piutang/
 ├── current -> releases/20261129-210131   # rilis yang sedang dilayani
-└── releases/
-    ├── 20261129-210131/                   # index.html, assets/, favicon...
-    └── ...                                # maks 5 rilis (default script)
+├── releases/
+│   ├── 20261129-210131/                   # index.html, assets/, favicon...
+│   └── ...                                # maks 5 rilis (default script)
+└── downloads/                             # halaman unduh (tidak tersentuh deploy web)
+    ├── index.html, changelog.json         # dari repo: download/
+    ├── manifest.json                      # dibuat otomatis oleh scripts/build-manifest.py
+    ├── android/UtangPiutang-<versi>.apk
+    └── ios/UtangPiutang-<versi>-unsigned.ipa
 ```
 
 Izin akses:
@@ -48,6 +54,36 @@ Yang dilakukan script:
 5. Cek `https://piutang.sinau.biz.id` harus HTTP 200.
 
 Cache: `index.html` dikirim dengan `Cache-Control: no-cache`, aset di `/assets/` ber-hash dan di-cache 1 tahun — user otomatis mendapat versi baru setelah reload.
+
+## Halaman unduh & binary (APK/IPA)
+
+URL: https://piutang.sinau.biz.id/download/ — menampilkan versi terbaru Android & iOS, catatan rilis, SHA-256, dan riwayat semua build.
+
+Rilis binary baru:
+1. Naikkan versi (`package.json`, `android/app/build.gradle` versionCode/versionName, iOS `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION`).
+2. Build Android release → `build-output/UtangPiutang-<versi>.apk` (lihat `docs/release.md`).
+3. Build iOS (unsigned, tanpa Apple Developer Program):
+   ```bash
+   npm run build && npx cap sync ios
+   xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+     -destination 'generic/platform=iOS' -archivePath /tmp/App.xcarchive archive \
+     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+   rm -rf /tmp/Payload && mkdir /tmp/Payload && cp -R /tmp/App.xcarchive/Products/Applications/App.app /tmp/Payload/
+   (cd /tmp && zip -qry UtangPiutang.ipa Payload) && mv /tmp/UtangPiutang.ipa build-output/UtangPiutang-<versi>-unsigned.ipa
+   ```
+4. Tambah catatan rilis di `download/changelog.json`.
+5. Upload: `scripts/publish-binaries.sh` (cek isi: `scripts/publish-binaries.sh --list`).
+
+Perilaku script:
+- Hanya file bernama `UtangPiutang-<x.y.z>.apk` dan `UtangPiutang-<x.y.z>[-unsigned].ipa` (build debug dilewati).
+- `--ignore-existing`: file yang sudah ada di server tidak ditimpa. Jika perlu mengganti build versi sama, hapus dulu di server lalu jalankan ulang.
+- `manifest.json` dibangun ulang di server dari isi `android/` & `ios/` (urut versi terbaru). Menghapus versi lama = hapus file di server lalu jalankan script lagi.
+
+nginx: `location /download/` (alias ke `downloads/`), `.apk` dikirim sebagai `application/vnd.android.package-archive`, `.ipa` `application/octet-stream`, keduanya `Content-Disposition: attachment`, cache 1 hari; `index.html`/`manifest.json` `no-cache`.
+
+Cloudflare meng-cache `.apk` (ekstensi default), termasuk respons 404 selama beberapa menit. Karena nama file berisi versi dan tidak pernah ditimpa, cache aman; jika file sempat 404 lalu diunggah, tunggu beberapa menit atau Purge Cache URL tersebut di dashboard Cloudflare.
+
+Catatan iOS: IPA unsigned dipasang lewat Sideloadly/AltStore dengan Apple ID user (Apple ID gratis: tanda tangan berlaku 7 hari). Distribusi normal (TestFlight/App Store/Ad Hoc) butuh Apple Developer Program berbayar.
 
 ## Rollback
 
@@ -84,6 +120,7 @@ ssh lenovo 'sudo journalctl -u cloudflared -n 50 --no-pager'
 | Muncul situs lain (judul `sinau.biz.id`) | nginx belum memuat site piutang | `sudo nginx -t && sudo systemctl reload nginx`, cek symlink di `sites-enabled` |
 | 403 Forbidden | izin folder / ACL hilang | `getfacl /home/yayan` harus berisi `user:www-data:--x`; `chmod -R u=rwX,go=rX /home/yayan/piutang` |
 | Halaman putih | build rusak / `.env` kosong saat build | buka DevTools console; `scripts/deploy-web.sh --rollback`; pastikan `.env` lengkap lalu deploy ulang |
+| `/download/android/*.apk` 404 padahal file ada | cache 404 Cloudflare | tunggu beberapa menit / Purge Cache URL; cek origin: `ssh lenovo 'curl -sI -H "Host: piutang.sinau.biz.id" http://127.0.0.1/download/android/<file>'` |
 | Login Google gagal di web (`auth/unauthorized-domain`) | domain belum diizinkan Firebase | Firebase Console → Authentication → Settings → Authorized domains → tambah `piutang.sinau.biz.id` |
 
 ## Konfigurasi nginx

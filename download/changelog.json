@@ -1,0 +1,12 @@
+{
+  "1.2.0": [
+    "Keterangan transaksi bisa lebih dari satu baris"
+  ],
+  "1.1.0": [
+    "Mode gelap: pilih Sistem / Terang / Gelap di Pengaturan"
+  ],
+  "1.0.0": [
+    "Rilis pertama: kontak, transaksi utang/piutang, cicilan, beranda, cari & filter",
+    "Laporan & grafik, pengingat jatuh tempo, ekspor CSV, hapus akun"
+  ]
+}
