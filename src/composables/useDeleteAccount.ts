@@ -16,8 +16,6 @@ export function isDeleteConfirmed(input: string): boolean {
 export const DELETE_STEP_LABELS: Record<DeleteAccountStep, string> = {
   reauth: 'Memverifikasi akun...',
   deleting_data: 'Menghapus data...',
-  revoking_apple: 'Mencabut akses Apple...',
-  deleting_user: 'Menghapus akun...',
   cleanup: 'Membersihkan data di perangkat...',
   done: 'Selesai.',
 }
@@ -26,7 +24,7 @@ export function deleteAccountErrorMessage(error: unknown): string {
   const err = isAppError(error) ? error : toAppError(error)
   switch (err.code) {
     case 'offline':
-      return 'Tidak ada koneksi internet. Hapus akun membutuhkan koneksi; tidak ada data yang dihapus.'
+      return 'Tidak ada koneksi internet. Hapus data membutuhkan koneksi; tidak ada data yang dihapus.'
     case 'auth/cancelled':
       return 'Verifikasi dibatalkan. Tidak ada data yang dihapus.'
     case 'auth/user-mismatch':
@@ -36,11 +34,11 @@ export function deleteAccountErrorMessage(error: unknown): string {
     case 'auth/not-signed-in':
       return 'Anda belum masuk.'
     default:
-      return err.message || 'Gagal menghapus akun. Silakan coba lagi.'
+      return err.message || 'Gagal menghapus data. Silakan coba lagi.'
   }
 }
 
-/** Alur hapus akun §5.6: dialog + ketik HAPUS + progres. Dialog tidak bisa ditutup saat `running`. */
+/** Alur hapus data Utang Piutang §5.6 (akun Google tidak dihapus): dialog + ketik HAPUS + progres. Dialog tidak bisa ditutup saat `running`. */
 export function useDeleteAccount() {
   const auth = useAuthStore()
   const open = ref(false)

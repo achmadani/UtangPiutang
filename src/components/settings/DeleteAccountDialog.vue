@@ -54,11 +54,14 @@ function onKeydown(event: KeyboardEvent): void {
         class="w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900"
         @submit.prevent="canConfirm && emit('confirm')"
       >
-        <h2 id="delete-account-title" class="text-lg font-semibold text-red-700 dark:text-red-400">Hapus akun</h2>
+        <h2 id="delete-account-title" class="text-lg font-semibold text-red-700 dark:text-red-400">Hapus semua data</h2>
         <div class="space-y-2 text-sm text-slate-600 dark:text-slate-400">
           <p>
-            Akun dan <strong>semua data</strong> (kontak, transaksi, dan pembayaran) akan dihapus
-            permanen dan tidak bisa dikembalikan.
+            <strong>Semua data Utang Piutang</strong> (kontak, transaksi, dan pembayaran) akan dihapus
+            permanen dan tidak bisa dikembalikan. Setelah itu Anda akan keluar.
+          </p>
+          <p>
+            Akun Google Anda <strong>tidak</strong> dihapus dan tetap bisa dipakai di aplikasi lain.
           </p>
           <p>Perlu koneksi internet dan Anda akan diminta masuk ulang untuk verifikasi.</p>
         </div>
@@ -81,7 +84,7 @@ function onKeydown(event: KeyboardEvent): void {
         <div class="flex justify-end gap-2">
           <AppButton variant="secondary" :disabled="running" @click="emit('close')">Batal</AppButton>
           <AppButton type="submit" variant="danger" :loading="running" :disabled="!canConfirm">
-            Hapus akun
+            Hapus data
           </AppButton>
         </div>
       </form>

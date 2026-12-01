@@ -1,3 +1,5 @@
+> **Penting:** project Firebase dipakai bersama aplikasi lain. Rules adalah ruleset gabungan — lihat [firebase-shared.md](firebase-shared.md).
+
 # Setup Firebase, Google, Apple & Xcode — checklist untuk user
 
 Langkah di dokumen ini butuh akun/Console sehingga **harus dikerjakan sendiri**. Kerjakan berurutan; urutan penting (mis. provider Google harus aktif SEBELUM mengunduh `google-services.json` / `GoogleService-Info.plist`, karena OAuth client baru dibuat saat provider aktif).

@@ -46,7 +46,7 @@ Setelah mengubah kode web atau `.env`, jalankan `npm run cap:sync` agar native i
 Deploy Firestore rules (rules harus lulus `npm run test:rules` dulu):
 
 ```bash
-npx firebase-tools deploy --only firestore:rules --project <PROJECT_ID>
+npx firebase-tools deploy --only firestore:rules --project fir-push-d1e1b
 ```
 
 ## Struktur folder
@@ -87,3 +87,7 @@ Simpan keystore dan `.p8` di luar repo (mis. `~/Secure/utangpiutang/`).
 Live di https://piutang.sinau.biz.id (server `lenovo`, nginx + Cloudflare Tunnel). Deploy: `scripts/deploy-web.sh` — rollback: `scripts/deploy-web.sh --rollback`. Panduan lengkap: [docs/web-maintenance.md](docs/web-maintenance.md).
 
 Unduh APK/IPA: https://piutang.sinau.biz.id/download/ — upload build dari `build-output/`: `scripts/publish-binaries.sh`.
+
+## Firebase bersama
+
+Project `fir-push-d1e1b` dipakai bersama aplikasi lain (Sehatku, dst.). `firestore.rules` di repo ini adalah **ruleset gabungan semua aplikasi** — baca [docs/firebase-shared.md](docs/firebase-shared.md) sebelum mengubah atau men-deploy rules.

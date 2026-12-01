@@ -19,7 +19,5 @@ export interface ReauthResult {
 export type DeleteAccountStep =
   | 'reauth'
   | 'deleting_data'
-  | 'revoking_apple'
-  | 'deleting_user'
   | 'cleanup'
   | 'done'

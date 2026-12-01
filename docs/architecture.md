@@ -58,7 +58,7 @@ Aturan:
 | `/kontak/:id` | `contact-detail` | A | `requiresAuth` | Saldo + riwayat transaksi kontak. |
 | `/kontak/:id/ubah` | `contact-edit` | A | `requiresAuth` | |
 | `/laporan` | `report` | Laporan | `requiresAuth` | Ringkasan per periode (chart utang/piutang, kontak teratas). Perhitungan murni di `utils/report.ts`, tipe di `types/report.ts`. |
-| `/pengaturan` | `settings` | D | `requiresAuth` | Notifikasi on/off, export CSV, logout, hapus akun. |
+| `/pengaturan` | `settings` | D | `requiresAuth` | Notifikasi on/off, export CSV, logout, hapus semua data (akun Google tidak dihapus). |
 | `/:pathMatch(.*)*` | — | Fondasi | — | redirect `/`. |
 
 `src/router/meta.d.ts`:
@@ -186,7 +186,15 @@ Pemanggil (lapisan composable, bukan service):
 - `composables/useSessionExpiry.ts` — `expireSession()` dipanggil store saat listener `permission-denied` (§7). Menulis `sessionStorage['logout-notice'] = 'Sesi berakhir, silakan masuk lagi.'` lalu `logout({ force: true, beforeSignOut })`. `LoginView` membaca + menghapus key `logout-notice` saat mount dan menampilkannya.
 - Flag modul `sessionEnding` (diekspor dari `useSessionExpiry.ts`): di-set `true` oleh `useLogout` (setelah konfirmasi) dan `expireSession`. Selama `true`, `expireSession()` langsung return (tidak ada logout ganda, tidak ada pesan "Sesi berakhir" pada logout biasa). Di-reset `false` hanya jika logout gagal (sukses → reload).
 
-### 5.6 Hapus akun (`accountService.deleteAccount`) — syarat App Store 5.1.1(v)
+### 5.6 Hapus data (`accountService.deleteAccount`) — diubah 2026-12-01
+
+> **Perubahan:** project Firebase dipakai bersama aplikasi lain (docs/firebase-shared.md). User Firebase Auth
+> **tidak lagi dihapus** — menghapusnya memutus akses user ke data Sehatku dll. Fitur menjadi "Hapus semua data"
+> (data Utang Piutang saja) lalu keluar. Step `revoking_apple` & `deleting_user` dihapus; `authService.deleteCurrentUser`
+> / `revokeAppleToken` tidak dipanggil. Jika kelak rilis App Store (5.1.1(v) mewajibkan hapus akun), sediakan
+> penghapusan akun lewat mekanisme terpusat untuk semua aplikasi, bukan dari satu aplikasi.
+> Tabel di bawah = desain awal; baris `revoking_apple`/`deleting_user` tidak berlaku lagi.
+
 Keputusan: **sepenuhnya di klien** (tanpa Cloud Functions/Blaze), wajib online, dengan re-login di awal agar `requires-recent-login` tidak terjadi.
 
 UI: dialog konfirmasi berisi penjelasan + ketik `HAPUS`. Tampilkan progres per `DeleteAccountStep`. Tombol tidak bisa ditutup selama proses.

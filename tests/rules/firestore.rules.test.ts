@@ -121,11 +121,65 @@ describe('kepemilikan & path', () => {
     await expectDenied(setDoc(doc(anon, contactPath('c9')), contactData()))
   })
 
-  it('dokumen users/{uid} dan path lain ditolak', async () => {
-    await expectDenied(getDoc(doc(db, `users/${UID}`)))
-    await expectDenied(setDoc(doc(db, `users/${UID}`), { a: 1 }))
+  it('subkoleksi tak dikenal di users/{uid} dan path lain ditolak', async () => {
     await expectDenied(setDoc(doc(db, `users/${UID}/lainnya/x`), { a: 1 }))
+    await expectDenied(getDocs(collection(db, `users/${UID}/lainnya`)))
     await expectDenied(setDoc(doc(db, 'publik/x'), { a: 1 }))
+  })
+})
+
+// Sehatku (/Users/yayan/Work/others/kesehatan, app.js) memakai project Firebase yang sama.
+describe('Sehatku: profil users/{uid} & healthRecords', () => {
+  const profilePath = (uid = UID) => `users/${uid}`
+  const recordsPath = (uid = UID) => `users/${uid}/healthRecords`
+
+  it('pemilik: upsert profil (merge), baca, update', async () => {
+    await setDoc(doc(db, profilePath()), {
+      uid: UID, displayName: 'Alice', email: 'a@x.id', photoURL: '', updatedAt: serverTimestamp(),
+    }, { merge: true })
+    await setDoc(doc(db, profilePath()), { heightCm: 170, updatedAt: serverTimestamp() }, { merge: true })
+    const snap = await getDoc(doc(db, profilePath()))
+    expect(snap.data()?.displayName).toBe('Alice')
+    expect(snap.data()?.heightCm).toBe(170)
+  })
+
+  it('pemilik: tambah, query urut recordedAt, hapus healthRecords', async () => {
+    const r = doc(collection(db, recordsPath()))
+    await setDoc(r, {
+      recordedAt: Timestamp.fromDate(new Date('2026-11-01')), weight: 60, userId: UID,
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    })
+    const { orderBy, query } = await import('firebase/firestore')
+    const list = await getDocs(query(collection(db, recordsPath()), orderBy('recordedAt', 'desc')))
+    expect(list.size).toBe(1)
+    await deleteDoc(r)
+    expect((await getDocs(collection(db, recordsPath()))).size).toBe(0)
+  })
+
+  it('user lain & tanpa login ditolak', async () => {
+    await seed([
+      { path: profilePath(), data: { uid: UID, displayName: 'Alice' } },
+      { path: `${recordsPath()}/r1`, data: { weight: 60, userId: UID } },
+    ])
+    for (const other of [clientDb(OTHER), clientDb(null)]) {
+      await expectDenied(getDoc(doc(other, profilePath())))
+      await expectDenied(setDoc(doc(other, profilePath()), { displayName: 'x' }, { merge: true }))
+      await expectDenied(getDocs(collection(other, recordsPath())))
+      await expectDenied(getDoc(doc(other, `${recordsPath()}/r1`)))
+      await expectDenied(setDoc(doc(other, `${recordsPath()}/r2`), { weight: 1 }))
+      await expectDenied(deleteDoc(doc(other, `${recordsPath()}/r1`)))
+    }
+  })
+
+  it('data Sehatku & Utang Piutang hidup berdampingan pada uid yang sama', async () => {
+    await seed([
+      { path: profilePath(), data: { uid: UID, displayName: 'Alice' } },
+      { path: `${recordsPath()}/r1`, data: { weight: 60, userId: UID } },
+    ])
+    expect((await getDoc(doc(db, profilePath()))).exists()).toBe(true)
+    expect((await getDocs(collection(db, recordsPath()))).size).toBe(1)
+    expect((await getDocs(collection(db, `users/${UID}/contacts`))).size).toBe(1)
+    expect((await getDocs(collection(db, `users/${UID}/transactions`))).size).toBe(1)
   })
 })
 

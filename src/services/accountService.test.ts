@@ -72,10 +72,10 @@ beforeEach(() => {
 })
 
 describe('accountService.deleteAccount', () => {
-  it('urutan: reauth -> data (payments+tx, lalu kontak) -> hapus user -> cleanup -> reload', async () => {
+  it('urutan: reauth -> data (payments+tx, lalu kontak) -> cleanup -> reload; user Auth TIDAK dihapus', async () => {
     const steps: string[] = []
     await accountService.deleteAccount((s) => steps.push(s))
-    expect(steps).toEqual(['reauth', 'deleting_data', 'deleting_user', 'cleanup', 'done'])
+    expect(steps).toEqual(['reauth', 'deleting_data', 'cleanup', 'done'])
     expect(log).toEqual([
       'reauth',
       'wait',
@@ -84,7 +84,6 @@ describe('accountService.deleteAccount', () => {
       'commit:3:users/u1/transactions/t1',
       'get:users/u1/contacts',
       'commit:1:users/u1/contacts/c1',
-      'deleteUser',
       'cancelNotif',
       'clearSettings',
       'signOut',
@@ -120,25 +119,15 @@ describe('accountService.deleteAccount', () => {
     expect(log).toEqual(['reauth'])
   })
 
-  it('Apple: revoke dicoba ulang sekali lalu lanjut meski gagal', async () => {
+  it('Auth dipakai bersama aplikasi lain: deleteCurrentUser & revokeAppleToken tidak pernah dipanggil', async () => {
     state.providerId = 'apple.com'
     state.code = 'abc'
-    vi.mocked(authService.revokeAppleToken).mockRejectedValue(new Error('x'))
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     await accountService.deleteAccount()
-    expect(authService.revokeAppleToken).toHaveBeenCalledTimes(2)
-    expect(authService.deleteCurrentUser).toHaveBeenCalled()
-    warn.mockRestore()
-  })
-
-  it('requires-recent-login dari deleteUser diteruskan', async () => {
-    vi.mocked(authService.deleteCurrentUser).mockRejectedValueOnce(
-      new AppError('auth/requires-recent-login', 'ulang'),
-    )
-    await expect(accountService.deleteAccount()).rejects.toMatchObject({
-      code: 'auth/requires-recent-login',
-    })
-    expect(window.location.reload).not.toHaveBeenCalled()
+    expect(authService.deleteCurrentUser).not.toHaveBeenCalled()
+    expect(authService.revokeAppleToken).not.toHaveBeenCalled()
+    expect(authService.signOut).toHaveBeenCalled()
+    expect(log).not.toContain('get:users/u1/healthRecords')
+    expect(window.location.reload).toHaveBeenCalled()
   })
 })
 

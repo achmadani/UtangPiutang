@@ -1,4 +1,7 @@
 {
+  "1.2.1": [
+    "\"Hapus akun\" diganti \"Hapus semua data\": hanya data Utang Piutang yang dihapus, akun Google tetap (dipakai bersama aplikasi lain)"
+  ],
   "1.2.0": [
     "Keterangan transaksi bisa lebih dari satu baris"
   ],

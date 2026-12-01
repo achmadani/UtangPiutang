@@ -19,7 +19,7 @@ async function bestEffort(label: string, fn: () => Promise<unknown>): Promise<vo
   }
 }
 
-/** Orkestrasi logout & hapus akun. Satu-satunya service yang boleh memanggil service lain. */
+/** Orkestrasi logout & hapus data Utang Piutang. Satu-satunya service yang boleh memanggil service lain. */
 export interface AccountService {
   /**
    * 1) Jika !force: syncService.waitForPendingWrites(3000) false -> throw AppError('sync/pending-writes')
@@ -34,21 +34,23 @@ export interface AccountService {
     beforeSignOut?: () => void
   }): Promise<void>
   /**
+   * Hapus SEMUA DATA Utang Piutang lalu keluar. Akun Firebase Auth TIDAK dihapus: dipakai bersama
+   * aplikasi lain (Sehatku, dst.) di project yang sama — docs/firebase-shared.md.
    * Wajib online (cek syncService.isOnline(), jika tidak -> AppError('offline')).
-   * Langkah & onProgress: lihat docs/architecture.md "Alur hapus akun".
+   * Langkah & onProgress: lihat docs/architecture.md §5.6.
    */
   deleteAccount(onProgress?: (step: DeleteAccountStep) => void): Promise<void>
 }
 
-export const DELETE_ACCOUNT_NOTICE = 'Akun dan semua data telah dihapus.'
+export const DELETE_ACCOUNT_NOTICE = 'Semua data Utang Piutang telah dihapus.'
 const DELETE_CONCURRENCY = 5
 const LOGOUT_NOTICE_KEY = 'logout-notice'
 
 /**
  * Hapus semua data user dari SERVER (idempoten, aman diulang). Per transaksi: payments dulu,
  * dokumen transaksi di batch TERAKHIR (kegagalan di tengah tidak menyisakan payments yatim yang
- * tak terjangkau saat diulang). Lalu kontak. users/{uid} tidak dihapus: rules melarang akses
- * dan dokumen itu tidak pernah dibuat.
+ * tak terjangkau saat diulang). Lalu kontak. users/{uid} dan users/{uid}/healthRecords TIDAK
+ * disentuh: milik aplikasi Sehatku di project Firebase yang sama (docs/firebase-shared.md).
  */
 async function deleteAllUserData(uid: string): Promise<void> {
   const db = getDb()
@@ -89,12 +91,13 @@ export const accountService: AccountService = {
     const user = authService.currentUser()
     if (!user) throw new AppError('auth/not-signed-in', 'Anda belum masuk.')
     if (!(await syncService.isOnline())) {
-      throw new AppError('offline', 'Tidak ada koneksi internet. Hapus akun membutuhkan koneksi.')
+      throw new AppError('offline', 'Tidak ada koneksi internet. Hapus data membutuhkan koneksi.')
     }
     const uid = user.uid
 
     onProgress?.('reauth')
-    const reauth = await authService.reauthenticate()
+    // Verifikasi identitas sebelum aksi destruktif (akun yang dipilih harus sama).
+    await authService.reauthenticate()
 
     onProgress?.('deleting_data')
     // Listener sudah berhenti (onProgress). Pastikan tulis lokal tertunda sudah di server sebelum
@@ -111,23 +114,8 @@ export const accountService: AccountService = {
       throw toAppError(error)
     }
 
-    if (reauth.providerId === 'apple.com' && reauth.appleAuthorizationCode) {
-      onProgress?.('revoking_apple')
-      const code = reauth.appleAuthorizationCode
-      try {
-        await authService.revokeAppleToken(code)
-      } catch (first) {
-        console.warn('[delete-account] revoke Apple gagal, mencoba lagi', first)
-        try {
-          await authService.revokeAppleToken(code)
-        } catch (second) {
-          console.warn('[delete-account] revoke Apple gagal, dilanjutkan', second)
-        }
-      }
-    }
-
-    onProgress?.('deleting_user')
-    await authService.deleteCurrentUser()
+    // SENGAJA tidak memanggil authService.deleteCurrentUser() / revokeAppleToken(): user Auth
+    // dipakai bersama aplikasi lain; menghapusnya memutus akses ke data aplikasi tersebut.
 
     onProgress?.('cleanup')
     await bestEffort('exportService.clearExportCache', () => clearExportCache())

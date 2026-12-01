@@ -1,6 +1,16 @@
 rules_version = '2';
 
-// Kontrak: docs/architecture.md. Batas nilai HARUS sama dengan src/utils/limits.ts.
+// ============================================================================
+// RULESET BERSAMA project Firebase fir-push-d1e1b — SATU-SATUNYA sumber rules.
+// Satu project = satu ruleset: deploy dari repo lain MENIMPA seluruh isi file ini.
+// Semua aplikasi (Sehatku, Utang Piutang, dan berikutnya) diatur di sini.
+// Panduan & daftar path per aplikasi: docs/firebase-shared.md
+//
+//   Aplikasi        Path milik aplikasi
+//   Sehatku         users/{uid} (dokumen profil), users/{uid}/healthRecords/*
+//   Utang Piutang   users/{uid}/contacts/*, users/{uid}/transactions/** (+ payments)
+// ============================================================================
+// Kontrak Utang Piutang: docs/architecture.md. Batas nilai HARUS sama dengan src/utils/limits.ts.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -40,8 +50,16 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      // Dokumen users/{uid} sendiri tidak dipakai.
-      allow read, write: if false;
+      // ================= Sehatku (/Users/yayan/Work/others/kesehatan) =================
+      // Dokumen profil users/{uid}: uid, displayName, email, photoURL, data profil, updatedAt.
+      // Utang Piutang tidak membaca/menulis dokumen ini.
+      allow read, write: if isOwner(uid);
+
+      match /healthRecords/{recordId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // ================= Utang Piutang =================
 
       // ---------- Kontak ----------
       match /contacts/{contactId} {

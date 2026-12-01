@@ -53,6 +53,7 @@ export interface AuthService {
   /** iOS saja: FirebaseAuthentication.revokeAccessToken({ token: authorizationCode }). */
   revokeAppleToken(authorizationCode: string): Promise<void>
   /** Native: FirebaseAuthentication.deleteUser(); web: deleteUser(auth.currentUser). Lalu JS signOut. */
+  /** JANGAN dipakai: user Auth dipakai bersama aplikasi lain (docs/firebase-shared.md). */
   deleteCurrentUser(): Promise<void>
 }
 

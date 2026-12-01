@@ -82,7 +82,7 @@ Tanpa SHA release yang terdaftar, login Google gagal di aplikasi yang diinstal d
 
 - Data yang dikumpulkan: **email, nama, data keuangan** yang diinput pengguna (utang, piutang, pembayaran, catatan).
 - Data disimpan di Firebase (Google).
-- Data dapat dihapus di aplikasi: Pengaturan > Hapus akun.
+- Data dapat dihapus di aplikasi: Pengaturan > Hapus semua data (akun Google tidak dihapus karena dipakai bersama aplikasi lain; lihat docs/firebase-shared.md).
 - Jawaban enkripsi saat transit dan kebijakan penghapusan disesuaikan dengan implementasi aktual.
 - Isi URL kebijakan privasi dan URL web untuk permintaan hapus akun (wajib di Play).
 

@@ -108,10 +108,10 @@ async function exportCsv(): Promise<void> {
 
     <SettingsSection title="Zona berbahaya" danger>
       <p class="text-sm text-slate-600 dark:text-slate-400">
-        Menghapus akun akan menghapus permanen seluruh kontak, transaksi, dan pembayaran Anda.
+        Menghapus permanen seluruh kontak, transaksi, dan pembayaran Anda di Utang Piutang. Akun Google tidak dihapus.
       </p>
       <AppButton variant="secondary" block @click="del.openDialog">
-        <span class="text-red-700 dark:text-red-400">Hapus akun</span>
+        <span class="text-red-700 dark:text-red-400">Hapus semua data</span>
       </AppButton>
     </SettingsSection>
 
